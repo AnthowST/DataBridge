@@ -32,6 +32,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Logo (embedded resource), ratio preserved, high-quality downscaling -->
@@ -70,7 +71,15 @@
                         </StackPanel>
                     </Button>
 
-                    <Border Grid.Column="4" VerticalAlignment="Center" CornerRadius="13" Padding="10,4,11,5" BorderThickness="1"
+                    <Button Grid.Column="4" Style="{StaticResource GhostButton}" Command="{Binding AboutCommand}" VerticalAlignment="Center" Margin="0,0,10,0"
+                            Padding="10,6" ToolTip="Version et auteur" AutomationProperties.AutomationId="AboutButton" AutomationProperties.Name="À propos">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" FontSize="13" Margin="0,0,8,0" />
+                            <TextBlock Text="À propos" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Grid.Column="5" VerticalAlignment="Center" CornerRadius="13" Padding="10,4,11,5" BorderThickness="1"
                             AutomationProperties.AutomationId="ElevationBadge">
                         <Border.Style>
                             <Style TargetType="Border">

@@ -8,6 +8,9 @@ public static class AppInfo
     /// <summary>Product signature, shown discreetly (header, home).</summary>
     public const string Baseline = "Copiez, sauvegardez et restaurez vos données";
 
+    /// <summary>Author, shown in the "À propos" dialog and the file properties of DataBridge.exe.</summary>
+    public const string Author = "Anthony Stucki";
+
     /// <summary>Prefix of new backup folders: DataBridge_NomPC_NomSession_Date_Heure.</summary>
     public const string BackupPrefix = "DataBridge";
 

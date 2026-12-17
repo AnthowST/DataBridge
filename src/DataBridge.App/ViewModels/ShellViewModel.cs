@@ -23,7 +23,11 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ChooseBackupCommand = new RelayCommand(StartBackup);
         ChooseRestoreCommand = new RelayCommand(StartRestore);
         HomeCommand = new RelayCommand(GoHome, () => !IsHome && !IsBusy);
+        AboutCommand = new RelayCommand(() => Views.DataBridgeDialog.ShowAbout(System.Windows.Application.Current.MainWindow));
     }
+
+    /// <summary>Header button "À propos": version and author.</summary>
+    public ICommand AboutCommand { get; }
 
     /// <summary>The current Windows session (header).</summary>
     public ProfileInfo Profile { get; }

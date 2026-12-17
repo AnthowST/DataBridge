@@ -134,6 +134,12 @@ public partial class DataBridgeDialog : Window
         DestinationConflict.Message + "\n\n" + DestinationConflict.Advice,
         null, null, conflict.Detail, null, "Compris", null, dangerousPrimary: false));
 
+    /// <summary>"À propos" (header button): name, version and author.</summary>
+    public static void ShowAbout(Window? owner) => Show(new DataBridgeDialog(owner, "AboutDialog", Kind.Question,
+        $"{AppInfo.Name} {AppInfo.Version}",
+        AppInfo.Baseline + ".",
+        null, null, $"Créé par {AppInfo.Author}", null, "Fermer", null, dangerousPrimary: false));
+
     public static void ShowError(Window? owner, string message) => Show(new DataBridgeDialog(owner, "ErrorDialog", Kind.Error,
         "Une erreur est survenue", message, null, null, null, null, "Fermer", null, dangerousPrimary: false));
 }
