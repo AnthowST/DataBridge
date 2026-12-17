@@ -53,10 +53,17 @@ public static class OutlookCategoryText
     }
 }
 
-/// <summary>Backup of one mailbox into a new PST inside the backup folder (Outlook\Boite).</summary>
-public sealed record OutlookBackupJob(string StoreId, string StoreName, OutlookCategories Categories)
+/// <summary>
+/// Backup of one mailbox into a new PST inside the backup folder. 2.3: several mailboxes can be saved, each in its own
+/// folder (the first in Outlook\Boite as before, the next ones in Outlook\Boite-2, Outlook\Boite-3...).
+/// </summary>
+public sealed record OutlookBackupJob(string StoreId, string StoreName, OutlookCategories Categories,
+    string RelativePath = OutlookBackupJob.DestinationRelative, string Kind = "")
 {
     public const string DestinationRelative = @"Outlook\Boite";
+
+    /// <summary>Folder of the n-th mailbox (0-based) of a backup.</summary>
+    public static string RelativePathFor(int index) => index == 0 ? DestinationRelative : $@"{DestinationRelative}-{index + 1}";
 }
 
 /// <summary>Restore of the mailbox of a backup into a mailbox of this Outlook profile, explicitly chosen.</summary>
@@ -141,7 +148,7 @@ public static class OutlookTransfer
         }
         try
         {
-            var destination = Path.Combine(backupRoot, OutlookBackupJob.DestinationRelative);
+            var destination = Path.Combine(backupRoot, job.RelativePath);
             Directory.CreateDirectory(destination);
             var session = OutlookSession.Shared;
             status("Lecture de la boîte aux lettres…");

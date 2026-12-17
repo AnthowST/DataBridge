@@ -28,6 +28,10 @@ public sealed class StoreEntry
     public string FilePath { get; set; }
     public bool IsDefault { get; set; }
     public string Description { get; set; }
+    /// <summary>DataBridge 2.3 : type de boîte lisible (« Microsoft 365 (Exchange Online) », « IMAP », « Fichier PST »…).</summary>
+    public string Kind { get; set; } = "";
+    /// <summary>DataBridge 2.3 : adresse du compte qui remet dans cette boîte, si connue.</summary>
+    public string Address { get; set; } = "";
     public override string ToString() => Description;
 }
 

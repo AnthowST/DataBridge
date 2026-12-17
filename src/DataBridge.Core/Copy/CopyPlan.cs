@@ -53,8 +53,14 @@ public sealed class CopyPlan
     public IReadOnlyList<NetworkDriveInfo> NetworkDrives { get; init; } = [];
     /// <summary>Printers exported to Imprimantes\Imprimantes.prnbak after the files (2.1).</summary>
     public PrinterTransfer.PrinterBackupJob? Printers { get; init; }
-    /// <summary>Outlook mailbox exported to a new PST in Outlook\Boite after the files (2.1).</summary>
-    public Outlook.OutlookBackupJob? Outlook { get; init; }
+    /// <summary>Outlook mailboxes exported to new PSTs after the files (2.1; several since 2.3, each in its own folder).</summary>
+    public IReadOnlyList<Outlook.OutlookBackupJob> Mailboxes { get; init; } = [];
+    /// <summary>First mailbox (2.1 API, kept for compatibility).</summary>
+    public Outlook.OutlookBackupJob? Outlook
+    {
+        get => Mailboxes.Count > 0 ? Mailboxes[0] : null;
+        init => Mailboxes = value is null ? [] : [value];
+    }
     public bool SkipCloudOnly { get; init; } = true;
     /// <summary>Lines describing what was deliberately not selected (for the log).</summary>
     public IReadOnlyList<string> NotSelected { get; init; } = [];

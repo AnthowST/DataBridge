@@ -175,13 +175,23 @@ public sealed class CopyResult
     public List<NetworkDriveInfo> NetworkDrives { get; } = [];
     /// <summary>Printers exported (2.1), null when none was selected.</summary>
     public PrinterTransfer.PrinterBackupResult? Printers { get; set; }
-    /// <summary>Outlook mailbox exported to a PST (2.1), null when none was chosen.</summary>
-    public Outlook.OutlookTransferResult? Outlook { get; set; }
+    /// <summary>Outlook mailboxes exported to PSTs (2.3: one result per mailbox, in the order of the plan).</summary>
+    public List<Outlook.OutlookTransferResult> Mailboxes { get; } = [];
+    /// <summary>First mailbox result (2.1 API, kept for compatibility).</summary>
+    public Outlook.OutlookTransferResult? Outlook
+    {
+        get => Mailboxes.Count > 0 ? Mailboxes[0] : null;
+        set
+        {
+            Mailboxes.Clear();
+            if (value != null) Mailboxes.Add(value);
+        }
+    }
     public Dictionary<IssueKind, int> IssueCounts { get; } = [];
 
     public int Count(IssueKind kind) => IssueCounts.TryGetValue(kind, out var n) ? n : 0;
-    /// <summary>Printers and mailbox exported without problem (true when they were not requested).</summary>
-    public bool ExtrasOk => (Printers?.Ok ?? true) && (Outlook?.Ok ?? true);
+    /// <summary>Printers and mailboxes exported without problem (true when they were not requested).</summary>
+    public bool ExtrasOk => (Printers?.Ok ?? true) && Mailboxes.All(m => m.Ok);
 
     public int WifiExported => Wifi.Count(w => w.Exported);
     public int WifiKeysIncluded => Wifi.Count(w => w.KeyIncluded);

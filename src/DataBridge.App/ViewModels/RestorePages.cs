@@ -308,7 +308,25 @@ public sealed class RestoreOutlookViewModel : RestorePageViewModel
     // ---------------------------------------------------------------- mailbox (2.1)
     private RestoreMailboxChoice? Mailbox => Sel?.Mailbox;
     public bool HasMailbox => Mailbox != null;
-    public string MailboxName => Mailbox?.Source.MailboxName ?? "";
+    public string MailboxName => Mailbox?.Source.Label ?? "";
+
+    /// <summary>2.3: a backup can hold several mailboxes; one of them is restored per run, chosen here.</summary>
+    public IReadOnlyList<string> SourceMailboxes => Sel?.MailboxChoices.Select(c => c.Source.Label).ToList() ?? [];
+    public bool HasSeveralMailboxes => Sel?.MailboxChoices.Count > 1;
+    public int SelectedSourceIndex
+    {
+        get => Sel is { Mailbox: { } m } s ? s.MailboxChoices.IndexOf(m) : -1;
+        set
+        {
+            if (Sel is null || value < 0 || value >= Sel.MailboxChoices.Count || Sel.Mailbox == Sel.MailboxChoices[value]) return;
+            Sel.Mailbox = Sel.MailboxChoices[value];
+            foreach (var n in new[] { nameof(SelectedSourceIndex), nameof(MailboxName), nameof(MailboxContentText), nameof(PstText),
+                                      nameof(CanMails), nameof(CanCalendar), nameof(CanContacts), nameof(CanAutocomplete) })
+                OnPropertyChanged(n);
+            NotifyMailbox();
+            Restore.SelectionChanged();
+        }
+    }
     public string MailboxContentText
     {
         get
@@ -492,6 +510,7 @@ public sealed class RestoreOutlookViewModel : RestorePageViewModel
                      nameof(HasSignatures), nameof(IsPresent), nameof(Names), nameof(CountText), nameof(SourceText), nameof(OriginalText), nameof(DestinationText),
                      nameof(Include), nameof(HasMailbox), nameof(MailboxName), nameof(MailboxContentText), nameof(PstText), nameof(CanMails), nameof(CanCalendar),
                      nameof(CanContacts), nameof(CanAutocomplete), nameof(StoreOptions), nameof(HasStores),
+                     nameof(SourceMailboxes), nameof(HasSeveralMailboxes), nameof(SelectedSourceIndex),
                  })
             OnPropertyChanged(n);
         NotifyMailbox();

@@ -292,7 +292,7 @@ public sealed class CopyViewModel : PageViewModel
                                 + " : " + string.Join(", ", r.NetworkDrives.Select(d => d.Letter))),
                new(MarkKind.Warn, "Mots de passe non sauvegardés (demandés à la restauration)")]
             : [new(MarkKind.Off, "Aucun lecteur réseau enregistré")];
-        ExtraLines = [.. ExtraResultLines.Outlook(r.Outlook, restore: false), .. ExtraResultLines.PrintersBackup(r.Printers)];
+        ExtraLines = [.. ExtraResultLines.OutlookBackups(r.Mailboxes), .. ExtraResultLines.PrintersBackup(r.Printers)];
         DurationText = Format.Duration(r.Duration);
         Status = r.Outcome switch { CopyOutcome.Completed => "Terminée", CopyOutcome.Cancelled => "Interrompue", _ => "Erreur" };
         IsDone = r.Outcome == CopyOutcome.Completed;

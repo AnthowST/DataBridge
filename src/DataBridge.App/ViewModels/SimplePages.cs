@@ -23,112 +23,45 @@ public sealed class OutlookViewModel : PageViewModel
 
     public OutlookViewModel(MainViewModel main) : base(main, 4, "Outlook", "", "Nav_Outlook")
     {
-        AnalyzeCommand = new RelayCommand(Analyze, () => !IsBusy && IncludeMailbox);
+        AnalyzeCommand = new RelayCommand(Analyze, () => !IsBusy);
         UpdateSidebar();
     }
 
-    // ---------------------------------------------------------------- mailbox (2.1)
+    // ---------------------------------------------------------------- mailboxes (2.3: several, each with its own content)
 
-    private IReadOnlyList<StoreEntry> _stores = [];
-    private StoreEntry? _selectedStore;
-    private StoreContent? _content;
     private bool _isBusy;
-    private bool _includeMailbox = true;
     private string _mailboxMessage = "";
-    private OutlookCategories _categories = OutlookCategories.All;
-    private CancellationTokenSource? _loadCts;
+    private string _storesNote = "";
+    private bool _analyzedOnce;
 
     public ICommand AnalyzeCommand { get; }
-    public IReadOnlyList<StoreEntry> Stores
-    {
-        get => _stores;
-        private set
-        {
-            Set(ref _stores, value);
-            StoreOptions = value.Select(s => new OutlookStoreOption(s, () => _selectedStore, e => SelectedStore = e)).ToList();
-            OnPropertyChanged(nameof(StoreOptions));
-            OnPropertyChanged(nameof(HasStores));
-        }
-    }
-    public IReadOnlyList<OutlookStoreOption> StoreOptions { get; private set; } = [];
-    public bool HasStores => _stores.Count > 0;
+    /// <summary>Every mailbox of the Outlook profile, with its kind, a checkbox and its own categories.</summary>
+    public ObservableCollection<OutlookMailboxOption> Mailboxes { get; } = [];
+    public bool HasStores => Mailboxes.Count > 0;
     public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) CommandManager.InvalidateRequerySuggested(); } }
     public string MailboxMessage { get => _mailboxMessage; private set => Set(ref _mailboxMessage, value); }
-    public bool HasContent => _content != null;
-
-    public StoreEntry? SelectedStore
-    {
-        get => _selectedStore;
-        set
-        {
-            if (!Set(ref _selectedStore, value)) return;
-            foreach (var o in StoreOptions) o.Refresh();
-            _content = null;
-            NotifyCounts();
-            if (value != null && _includeMailbox) LoadCounts(value);
-            ApplyMailbox();
-        }
-    }
-
-    /// <summary>
-    /// Main switch of the mailbox card (checked by default): unchecked, no mailbox is exported and Outlook is not read
-    /// (the counts being read are cancelled). Checked again, the mailboxes are listed / counted as on the first visit.
-    /// </summary>
-    public bool IncludeMailbox
-    {
-        get => _includeMailbox;
-        set
-        {
-            if (!Set(ref _includeMailbox, value)) return;
-            CommandManager.InvalidateRequerySuggested();
-            if (!value) _loadCts?.Cancel();
-            else if (!_analyzedOnce) OnActivated();
-            else if (_selectedStore is { } store && _content is null) LoadCounts(store);
-            ApplyMailbox();
-        }
-    }
-
-    public bool IncludeMails { get => Has(OutlookCategories.Mails); set => Toggle(OutlookCategories.Mails, value); }
-    public bool IncludeCalendar { get => Has(OutlookCategories.Calendar); set => Toggle(OutlookCategories.Calendar, value); }
-    public bool IncludeContacts { get => Has(OutlookCategories.Contacts); set => Toggle(OutlookCategories.Contacts, value); }
-    public bool IncludeAutocomplete { get => Has(OutlookCategories.Autocomplete); set => Toggle(OutlookCategories.Autocomplete, value); }
-
-    public string MailsText => _content is { } c ? $"{Format.Count(c.AllMails().Count())} mails dans {Format.Plural(c.AllMailFolders().Count(), "dossier", "dossiers")}" : CountPlaceholder;
-    public string CalendarText => _content is { } c ? Format.Plural(c.Events.Count, "événement", "événements") : CountPlaceholder;
-    public string ContactsText => _content is { } c ? Format.Plural(c.Contacts.Count, "contact", "contacts") : CountPlaceholder;
-    public string AutocompleteText => _content is { } c
-        ? c.Autocomplete.Found ? (c.Autocomplete.Entries is { } n ? Format.Plural(n, "adresse", "adresses") : "cache trouvé") : "aucun cache dans cette boîte"
-        : CountPlaceholder;
-    private string CountPlaceholder => _selectedStore is null ? "" : IsBusy ? "lecture…" : "";
-
-    private bool Has(OutlookCategories c) => _categories.HasFlag(c);
-
-    private void Toggle(OutlookCategories c, bool value)
-    {
-        _categories = value ? _categories | c : _categories & ~c;
-        OnPropertyChanged(c switch
-        {
-            OutlookCategories.Mails => nameof(IncludeMails),
-            OutlookCategories.Calendar => nameof(IncludeCalendar),
-            OutlookCategories.Contacts => nameof(IncludeContacts),
-            _ => nameof(IncludeAutocomplete),
-        });
-        ApplyMailbox();
-    }
-
-    private bool _analyzedOnce;
-    private string _storesNote = "";
 
     /// <summary>Data files of the Outlook profile that could not be opened (missing PST...): ignored, never removed from Outlook.</summary>
     public string StoresNote { get => _storesNote; private set => Set(ref _storesNote, value); }
 
+    /// <summary>At least one mailbox is checked (the setter checks or unchecks them all).</summary>
+    public bool IncludeMailbox
+    {
+        get => Mailboxes.Any(m => m.IsSelected);
+        set
+        {
+            foreach (var m in Mailboxes) m.IsSelected = value;
+            ApplyMailbox();
+        }
+    }
+
     /// <summary>The mailboxes are listed automatically when the page is shown, if classic Outlook is open.</summary>
     public override void OnActivated()
     {
-        if (!_includeMailbox || _analyzedOnce || IsBusy || TestNoOutlook) return;
+        if (_analyzedOnce || IsBusy || TestNoOutlook) return;
         if (!OutlookSession.IsOutlookRunning())
         {
-            MailboxMessage = "Outlook classique n'est pas ouvert : ouvrez-le, puis cliquez sur « Analyser Outlook ».";
+            MailboxMessage = "Outlook classique n'est pas ouvert : ouvrez-le, puis cliquez sur « Analyser Outlook » pour voir les boîtes.";
             return;
         }
         Analyze();
@@ -142,7 +75,10 @@ public sealed class OutlookViewModel : PageViewModel
         false;
 #endif
 
-    /// <summary>Lists the mailboxes of the Outlook profile (Outlook must be open) and preselects the default one.</summary>
+    /// <summary>
+    /// Lists the mailboxes of the Outlook profile (Outlook must be open). The mailboxes of the accounts are checked; the
+    /// shared mailboxes and the PST / data files are listed unchecked (they are often large, or not the user's own).
+    /// </summary>
     private async void Analyze()
     {
         _analyzedOnce = true;
@@ -152,10 +88,17 @@ public sealed class OutlookViewModel : PageViewModel
         {
             var (stores, warnings) = await OutlookSession.Shared.RunAsync(s => (s.ListStores(), s.StoreWarnings.ToList()));
             StoresNote = string.Join("\n", warnings);
-            Stores = stores;
+            var previous = Mailboxes.Where(m => m.IsSelected).Select(m => m.Entry.StoreId).ToHashSet();
+            Mailboxes.Clear();
+            foreach (var store in stores.OrderByDescending(s => s.IsDefault))
+            {
+                var isAccount = store.Address.Length > 0 || store.IsDefault;
+                Mailboxes.Add(new OutlookMailboxOption(store, this, previous.Count > 0 ? previous.Contains(store.StoreId) : isAccount));
+            }
+            OnPropertyChanged(nameof(HasStores));
             MailboxMessage = stores.Count == 0 ? "Aucune boîte trouvée dans le profil Outlook." : "";
-            if (_selectedStore is null || stores.All(s => s.StoreId != _selectedStore.StoreId))
-                SelectedStore = stores.FirstOrDefault(s => s.IsDefault) ?? stores.FirstOrDefault();
+            ApplyMailbox();
+            LoadCounts();
         }
         catch (Exception ex)
         {
@@ -164,52 +107,39 @@ public sealed class OutlookViewModel : PageViewModel
         finally
         {
             IsBusy = false;
-            NotifyCounts();
         }
     }
 
-    /// <summary>Reads the chosen mailbox once to show what it holds (the backup reads it again, completely, when it runs).</summary>
-    private async void LoadCounts(StoreEntry store)
+    /// <summary>Reads each mailbox once, one after the other, to show what it holds (the backup reads it again when it runs).</summary>
+    private async void LoadCounts()
     {
-        _loadCts?.Cancel();
-        var cts = new CancellationTokenSource();
-        _loadCts = cts;
-        IsBusy = true;
-        NotifyCounts();
-        try
+        foreach (var box in Mailboxes.ToList())
         {
-            var progress = new Progress<string>(s => { if (!cts.IsCancellationRequested) MailboxMessage = s; });
-            var content = await OutlookSession.Shared.RunAsync(s => s.LoadStore(store.StoreId, progress, cts.Token));
-            if (cts.IsCancellationRequested || _selectedStore != store) return;
-            _content = content;
-            MailboxMessage = content.Warnings.Count > 0 ? string.Join("\n", content.Warnings.Take(3)) : "";
-        }
-        catch (OperationCanceledException)
-        {
-            // another mailbox was chosen
-        }
-        catch (Exception ex)
-        {
-            if (_selectedStore == store) MailboxMessage = ex.Message;
-        }
-        finally
-        {
-            if (_loadCts == cts) IsBusy = false;
-            NotifyCounts();
+            if (box.Content != null) continue;
+            box.IsLoading = true;
+            try
+            {
+                box.Content = await OutlookSession.Shared.RunAsync(s => s.LoadStore(box.Entry.StoreId, new Progress<string>(_ => { }), CancellationToken.None));
+            }
+            catch (Exception ex)
+            {
+                box.LoadError = ex.Message;
+            }
+            finally
+            {
+                box.IsLoading = false;
+            }
         }
     }
 
-    private void NotifyCounts()
+    /// <summary>A checkbox of a mailbox changed: the selection of the backup is rebuilt.</summary>
+    public void ApplyMailbox()
     {
-        foreach (var n in new[] { nameof(MailsText), nameof(CalendarText), nameof(ContactsText), nameof(AutocompleteText), nameof(HasContent) })
-            OnPropertyChanged(n);
-    }
-
-    private void ApplyMailbox()
-    {
-        Main.Selection.OutlookMailbox = _includeMailbox && _selectedStore != null && _categories != OutlookCategories.None
-            ? new OutlookBackupJob(_selectedStore!.StoreId, string.IsNullOrWhiteSpace(_selectedStore.DisplayName) ? _selectedStore.Description : _selectedStore.DisplayName, _categories)
-            : null;
+        Main.Selection.OutlookMailboxes = Mailboxes
+            .Where(m => m.IsSelected && m.Categories != OutlookCategories.None)
+            .Select(m => new OutlookBackupJob(m.Entry.StoreId, m.Label, m.Categories, Kind: m.Kind))
+            .ToList();
+        OnPropertyChanged(nameof(IncludeMailbox));
         UpdateSidebar();
         Main.Summary.Refresh();
     }
@@ -242,8 +172,9 @@ public sealed class OutlookViewModel : PageViewModel
     private void UpdateSidebar()
     {
         var signatures = !Exists ? "Aucune signature" : Include ? $"{Format.Plural(Names.Count, "signature", "signatures")}" : "Signatures non incluses";
-        Status = Main.Selection.OutlookMailbox is { } m ? $"{signatures} · boîte {m.StoreName}" : signatures;
-        IsDone = Include || Main.Selection.OutlookMailbox != null;
+        var boxes = Main.Selection.OutlookMailboxes.Count;
+        Status = boxes > 0 ? $"{signatures} · {Format.Plural(boxes, "boîte", "boîtes")}" : signatures;
+        IsDone = Include || boxes > 0;
     }
 }
 
@@ -386,6 +317,9 @@ public sealed class BrowsersViewModel : PageViewModel
     public ICommand RefreshCommand { get; }
     public bool AnyRunning => Cards.Any(c => c.IsRunning);
     public IEnumerable<BrowserCardViewModel> RunningBrowsers => Cards.Where(c => c.IsRunning);
+
+    /// <summary>Guided path: the open browsers are re-read each time the page is shown.</summary>
+    public override void OnActivated() => RefreshCommand.Execute(null);
 
     public void SelectionChanged()
     {

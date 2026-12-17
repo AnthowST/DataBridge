@@ -125,6 +125,8 @@ public sealed class RestoreSelection
     public ConflictPolicy Policy { get; set; } = ConflictPolicy.ReplaceIfNewer;
     /// <summary>Outlook mailbox of the backup (null when the backup has none).</summary>
     public RestoreMailboxChoice? Mailbox { get; set; }
+    /// <summary>2.3: one choice per mailbox of the backup; <see cref="Mailbox"/> is the one being restored.</summary>
+    public List<RestoreMailboxChoice> MailboxChoices { get; } = [];
     /// <summary>Printers archive of the backup, checked and analysed against this PC (null until the analysis is done).</summary>
     public PrinterTransfer.PrinterRestoreSource? Printers { get; set; }
 
@@ -151,7 +153,9 @@ public sealed class RestoreSelection
         foreach (var w in backup.Wifi) s.SelectedWifi.Add(w.RelativePath);
         foreach (var d in backup.NetworkDrives) s.SelectedNetworkDrives.Add(d.Letter);
         s.IncludeWallpaper = backup.Wallpaper != null;
-        if (backup.Mailbox != null) s.Mailbox = new RestoreMailboxChoice(backup.Mailbox);
+        // 2.3: one choice per mailbox of the backup; one of them is restored per run (the first by default).
+        foreach (var mb in backup.Mailboxes) s.MailboxChoices.Add(new RestoreMailboxChoice(mb));
+        s.Mailbox = s.MailboxChoices.FirstOrDefault();
         return s;
     }
 

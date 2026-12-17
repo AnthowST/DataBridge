@@ -181,21 +181,27 @@ public static class BackupManifestWriter
             };
         }
 
-        if (plan.Outlook is { } mailbox && result.Outlook is { } outlook && (outlook.PstPath != null || outlook.AutocompleteFile != null))
+        // 2.3: one entry per mailbox saved; "outlookMailbox" (2.1) still holds the first one for older readers.
+        for (var i = 0; i < plan.Mailboxes.Count && i < result.Mailboxes.Count; i++)
         {
-            m.OutlookMailbox = new ManifestOutlookMailbox
+            var mailbox = plan.Mailboxes[i];
+            var outlook = result.Mailboxes[i];
+            if (outlook.PstPath == null && outlook.AutocompleteFile == null) continue;
+            m.OutlookMailboxes.Add(new ManifestOutlookMailbox
             {
                 MailboxName = mailbox.StoreName,
+                Kind = mailbox.Kind,
                 Categories = Outlook.OutlookCategoryText.ToNames(mailbox.Categories),
-                RelativePath = Outlook.OutlookBackupJob.DestinationRelative,
+                RelativePath = mailbox.RelativePath,
                 PstFile = Relative(outlook.PstPath),
                 AutocompleteFile = Relative(outlook.AutocompleteFile),
                 Mails = outlook.Mails,
                 Contacts = outlook.Contacts,
                 Events = outlook.Events,
                 Status = outlook.Cancelled ? "cancelled" : outlook.Error != null ? "failed" : outlook.Ok ? "completed" : "partial",
-            };
+            });
         }
+        m.OutlookMailbox = m.OutlookMailboxes.FirstOrDefault();
 
         if (m.PersonalFolders.Count > 0) m.Categories.Add("personalFolders");
         if (m.AdditionalItems.Count > 0) m.Categories.Add("additionalItems");

@@ -76,8 +76,12 @@ public sealed record BackupMailbox(
     int Mails,
     int Contacts,
     int Events,
-    string Status)
+    string Status,
+    string Kind = "")
 {
+    /// <summary>"anthony@exemple.ch (Microsoft 365)" when the kind is known (2.3 backups).</summary>
+    public string Label => Kind.Length > 0 ? $"{MailboxName} ({Kind})" : MailboxName;
+
     /// <summary>Categories that can really be restored from the files present in the backup.</summary>
     public Outlook.OutlookCategories Available
     {
@@ -111,7 +115,14 @@ public sealed class BackupContent
     public IReadOnlyList<BackupNetworkDrive> NetworkDrives { get; init; } = [];
     public BackupWallpaper? Wallpaper { get; init; }
     public BackupPrinters? Printers { get; init; }
-    public BackupMailbox? Mailbox { get; init; }
+    /// <summary>Every mailbox of the backup (2.3: several possible; a 2.1 / 2.2 backup has at most one).</summary>
+    public IReadOnlyList<BackupMailbox> Mailboxes { get; init; } = [];
+    /// <summary>First mailbox (2.1 API).</summary>
+    public BackupMailbox? Mailbox
+    {
+        get => Mailboxes.Count > 0 ? Mailboxes[0] : null;
+        init => Mailboxes = value is null ? [] : [value];
+    }
 
     /// <summary>Non-blocking remarks (older generation, information unavailable, element missing...).</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];

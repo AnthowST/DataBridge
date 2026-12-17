@@ -293,18 +293,25 @@ public sealed class CopyLogWriter
     private static void WriteOutlookMailbox(StreamWriter log, CopyPlan plan, CopyResult result)
     {
         Title(log, "OUTLOOK — BOÎTE AUX LETTRES");
-        if (plan.Outlook is null)
+        if (plan.Mailboxes.Count == 0)
         {
             log.WriteLine("Aucune boîte aux lettres sélectionnée (signatures seulement, si incluses).");
             return;
         }
-        if (result.Outlook is null)
+        for (var i = 0; i < plan.Mailboxes.Count; i++)
         {
-            log.WriteLine("Non traité (copie arrêtée avant cette étape).");
-            return;
+            var job = plan.Mailboxes[i];
+            if (i > 0) log.WriteLine();
+            if (job.Kind.Length > 0) log.WriteLine($"Type de boîte     : {job.Kind}");
+            if (i >= result.Mailboxes.Count)
+            {
+                log.WriteLine($"Boîte aux lettres : {job.StoreName}");
+                log.WriteLine("Non traité (copie arrêtée avant cette étape).");
+                continue;
+            }
+            foreach (var line in result.Mailboxes[i].LogLines()) log.WriteLine(line);
         }
-        foreach (var line in result.Outlook.LogLines()) log.WriteLine(line);
-        log.WriteLine("La boîte source n'est que lue : rien n'y est déplacé, supprimé ni envoyé.");
+        log.WriteLine("Les boîtes sources ne sont que lues : rien n'y est déplacé, supprimé ni envoyé.");
     }
 
     private void WriteSection(StreamWriter log, string title, string section, int count)

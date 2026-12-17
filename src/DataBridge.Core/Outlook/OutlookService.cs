@@ -105,6 +105,9 @@ public sealed class OutlookService
         StoreWarnings.Clear();
 
         var accountsByStore = new Dictionary<string, List<string>>();
+        // DataBridge 2.3 : type lisible et adresse du (premier) compte qui remet dans chaque boîte.
+        var kindByStore = new Dictionary<string, (string Kind, string Address)>();
+        bool anyCloudExchange = false;
         dynamic accounts = _ns.Accounts;
         int na = accounts.Count;
         for (int i = 1; i <= na; i++)
@@ -114,14 +117,18 @@ public sealed class OutlookService
             catch { continue; } // compte inaccessible : ignoré
             try
             {
-                string type = AccountTypeName(Int(() => acc.AccountType, -1));
+                int accountType = Int(() => acc.AccountType, -1);
+                string type = AccountTypeName(accountType);
                 string smtp = Str(() => acc.SmtpAddress);
                 string label = type + " " + (smtp != "" ? smtp : Str(() => acc.DisplayName));
+                string kind = AccountKind(accountType, Str(() => acc.ExchangeMailboxServerName), Str(() => acc.AutoDiscoverXml));
+                if (kind == KindM365) anyCloudExchange = true;
                 dynamic ds = acc.DeliveryStore;
                 string sid = ds.StoreID;
                 Release(ds);
                 if (!accountsByStore.TryGetValue(sid, out var l)) accountsByStore[sid] = l = new List<string>();
                 l.Add(label);
+                kindByStore.TryAdd(sid, (kind, smtp));
             }
             catch { /* compte sans boîte de remise */ }
             finally { Release(acc); }
@@ -162,6 +169,15 @@ public sealed class OutlookService
                     StoreWarnings.Add($"Fichier de données introuvable, ignoré : {e.FilePath} ({e.DisplayName}).");
                     continue;
                 }
+                if (kindByStore.TryGetValue(id, out var k))
+                {
+                    e.Kind = k.Kind;
+                    e.Address = k.Address;
+                }
+                else if (xt == olNotExchange)
+                    e.Kind = e.FilePath.EndsWith(".pst", StringComparison.OrdinalIgnoreCase) ? "Fichier PST (archive)" : "Fichier de données Outlook";
+                else
+                    e.Kind = anyCloudExchange ? "Boîte partagée Microsoft 365" : "Boîte partagée Exchange";
                 string kind = accountsByStore.TryGetValue(id, out var accs)
                     ? "compte " + string.Join(", ", accs)
                     : xt == olNotExchange ? "fichier de données" : "boîte Exchange / Microsoft 365";
@@ -1284,6 +1300,29 @@ public sealed class OutlookService
         string message = (ex.InnerException ?? ex).Message.Trim();
         return "Fichier de données du profil Outlook inaccessible, ignoré : " + message
                + " Il n'est pas retiré d'Outlook : vous pouvez le fermer vous-même (clic droit > Fermer) s'il n'existe plus.";
+    }
+
+    const string KindM365 = "Microsoft 365 (Exchange Online)";
+
+    /// <summary>
+    /// DataBridge 2.3 : type lisible d'un compte. Exchange Online est reconnu à son serveur ou à sa réponse
+    /// Autodiscover (outlook.office365.com…) ; sinon un compte Exchange est considéré comme Exchange sur site.
+    /// </summary>
+    static string AccountKind(int accountType, string serverName, string autodiscover)
+    {
+        static bool Cloud(string s) => s.Contains("office365.com", StringComparison.OrdinalIgnoreCase)
+                                       || s.Contains("outlook.office.com", StringComparison.OrdinalIgnoreCase)
+                                       || s.Contains("prod.outlook.com", StringComparison.OrdinalIgnoreCase)
+                                       || s.Contains("outlook.com", StringComparison.OrdinalIgnoreCase);
+        return accountType switch
+        {
+            0 => Cloud(serverName) || Cloud(autodiscover) ? KindM365 : "Exchange sur site (On-Premise)",
+            1 => "IMAP",
+            2 => "POP",
+            3 => "HTTP (Hotmail ancien)",
+            4 => "Exchange ActiveSync (Outlook.com…)",
+            _ => "Autre compte",
+        };
     }
 
     static string AccountTypeName(int t) => t switch

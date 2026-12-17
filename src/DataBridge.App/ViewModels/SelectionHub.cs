@@ -9,7 +9,7 @@ namespace DataBridge.App.ViewModels;
 /// One of the four steps shown at the top of a wizard (2.2): 1. Sauvegarder / Restaurer, 2. Où / Sauvegarde, 3. Quoi,
 /// 4. Lancer. The detailed pages are reached from the tiles of step 3 and count as step 3.
 /// </summary>
-public sealed class WizardStep(int number, string title, string automationId, Action go) : ObservableObject
+public sealed class WizardStep(int number, string title, string automationId, Action go, int lastNumber = 4) : ObservableObject
 {
     private bool _isCurrent;
     private bool _isDone;
@@ -19,7 +19,8 @@ public sealed class WizardStep(int number, string title, string automationId, Ac
     public string Title { get; } = title;
     public string AutomationId { get; } = automationId;
     public bool IsFirst => Number == 1;
-    public bool IsLast => Number == 4;
+    /// <summary>Restore: 4 steps. Backup (guided path): one step per category, see MainViewModel.Flow.</summary>
+    public bool IsLast => Number == lastNumber;
     public ICommand GoCommand { get; } = new RelayCommand(go);
     public bool IsCurrent { get => _isCurrent; set => Set(ref _isCurrent, value); }
     public bool IsDone { get => _isDone; set => Set(ref _isDone, value); }

@@ -38,6 +38,8 @@ public sealed class BackupManifest
     public ManifestPrinters? Printers { get; set; }
     /// <summary>2.1: Outlook mailbox exported to a new PST. Optional: older readers ignore it.</summary>
     public ManifestOutlookMailbox? OutlookMailbox { get; set; }
+    /// <summary>2.3: every mailbox saved (the first one is also in <see cref="OutlookMailbox"/>). Older readers ignore it.</summary>
+    public List<ManifestOutlookMailbox> OutlookMailboxes { get; set; } = [];
     /// <summary>2.2: network drives of the session (letter, share, account name). Optional: older readers ignore it.</summary>
     public List<ManifestNetworkDrive> NetworkDrives { get; set; } = [];
 
@@ -187,6 +189,8 @@ public sealed class ManifestPrinter
 public sealed class ManifestOutlookMailbox
 {
     public string MailboxName { get; set; } = "";
+    /// <summary>2.3: kind of mailbox (Microsoft 365, Exchange sur site, IMAP, POP, fichier PST...).</summary>
+    public string? Kind { get; set; }
     /// <summary>Categories requested: mails, calendar, contacts, autocomplete.</summary>
     public List<string> Categories { get; set; } = [];
     public string RelativePath { get; set; } = "";

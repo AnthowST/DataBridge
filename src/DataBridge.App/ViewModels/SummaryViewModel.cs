@@ -28,7 +28,7 @@ public sealed class SummaryViewModel : PageViewModel
     public SummaryViewModel(MainViewModel main) : base(main, 10, "Résumé", "", "Nav_Summary")
     {
         StartCommand = new RelayCommand(() => Main.StartCopy(), () => CanStart);
-        BackToSelectionCommand = new RelayCommand(() => Main.GoTo(Main.Hub));
+        BackToSelectionCommand = new RelayCommand(() => Main.GoTo(Main.Personal));
         ChooseDestinationCommand = new RelayCommand(() => Main.GoTo(Main.Destination));
         Status = "Vérification avant copie";
     }
@@ -94,7 +94,7 @@ public sealed class SummaryViewModel : PageViewModel
     public bool HasDestination => Main.Destination.IsValid;
     public bool NothingSelected => Main.Totals is { } t && t.PerJob.Count == 0 && Main.Selection.SelectedWifi.Count == 0
                                    && Main.Selection.SelectedNetworkDrives.Count == 0
-                                   && Main.Selection.SelectedPrinters.Count == 0 && Main.Selection.OutlookMailbox is null;
+                                   && Main.Selection.SelectedPrinters.Count == 0 && Main.Selection.OutlookMailboxes.Count == 0;
     public bool InsufficientSpace => IsComplete && FreeBytes is { } f && PlannedBytes + SafetyMargin > f;
     public string SpaceSelectedText => $"Données à copier : {Format.Size(PlannedBytes)}";
     public string SpaceFreeText => $"Espace disponible : {FreeText}";
@@ -176,11 +176,12 @@ public sealed class SummaryViewModel : PageViewModel
             s.Signatures is { Exists: true } && s.IncludeSignatures
                 ? new SummaryLine(MarkKind.Ok, "Signatures Outlook", $"{s.Signatures.Names.Count} · {SizeOf(JobTotals(j => j.Category == Categories.Outlook))}")
                 : new SummaryLine(MarkKind.Off, "Signatures Outlook", s.Signatures?.Exists == true ? "non incluses" : "aucune"),
-            s.OutlookMailbox is { } mailbox
-                ? new SummaryLine(Core.Outlook.OutlookSession.IsOutlookRunning() ? MarkKind.Ok : MarkKind.Warn, "Boîte Outlook",
-                    $"{mailbox.StoreName} · {Core.Outlook.OutlookCategoryText.Describe(mailbox.Categories)}" + (Core.Outlook.OutlookSession.IsOutlookRunning() ? "" : " · Outlook fermé"))
-                : new SummaryLine(MarkKind.Off, "Boîte Outlook", "non incluse"),
         };
+        var outlookOpen = Core.Outlook.OutlookSession.IsOutlookRunning();
+        if (s.OutlookMailboxes.Count == 0) apps.Add(new SummaryLine(MarkKind.Off, "Boîtes Outlook", "aucune"));
+        foreach (var mailbox in s.OutlookMailboxes)
+            apps.Add(new SummaryLine(outlookOpen ? MarkKind.Ok : MarkKind.Warn, "Boîte " + mailbox.StoreName,
+                (mailbox.Kind.Length > 0 ? mailbox.Kind + " · " : "") + Core.Outlook.OutlookCategoryText.Describe(mailbox.Categories) + (outlookOpen ? "" : " · Outlook fermé")));
         foreach (var card in Main.Browsers.Cards)
         {
             if (!card.Detected) { apps.Add(new SummaryLine(MarkKind.Off, card.ShortName, "non détecté")); continue; }
@@ -237,10 +238,10 @@ public sealed class SummaryViewModel : PageViewModel
         warnings.AddRange(Main.Destination.Warnings);
         if (HasCloudFiles && !SkipCloudOnly)
             warnings.Add($"Attention : {Format.Size(Sum!.Value.CloudBytes)} vont être téléchargés depuis le cloud pendant la copie.");
-        if (s.OutlookMailbox is { } mb)
+        if (s.OutlookMailboxes.Count > 0)
         {
             warnings.Add(Core.Outlook.OutlookSession.IsOutlookRunning()
-                ? $"La boîte Outlook « {mb.StoreName} » est exportée après les fichiers, dans un nouveau PST (Outlook doit rester ouvert). Sa taille n'est pas comprise dans l'estimation."
+                ? $"{Format.Plural(s.OutlookMailboxes.Count, "boîte Outlook est exportée", "boîtes Outlook sont exportées")} après les fichiers, chacune dans un nouveau PST (Outlook doit rester ouvert). Leur taille n'est pas comprise dans l'estimation."
                 : "Outlook classique est fermé : ouvrez-le avant de lancer la copie, sinon la boîte aux lettres ne sera pas sauvegardée.");
         }
         Warnings = warnings;

@@ -7,6 +7,19 @@ namespace DataBridge.App.ViewModels;
 /// <summary>Result lines of the Outlook mailbox and printers steps (2.1), for the backup and restore result screens.</summary>
 public static class ExtraResultLines
 {
+    /// <summary>Backup (2.3): the lines of every mailbox saved, each introduced by its name.</summary>
+    public static List<ResultLine> OutlookBackups(IReadOnlyList<OutlookTransferResult> results)
+    {
+        if (results.Count <= 1) return Outlook(results.FirstOrDefault(), restore: false);
+        var lines = new List<ResultLine>();
+        foreach (var r in results)
+        {
+            lines.Add(new(r.Ok ? MarkKind.Ok : MarkKind.Warn, "Boîte " + r.MailboxName));
+            lines.AddRange(Outlook(r, restore: false));
+        }
+        return lines;
+    }
+
     public static List<ResultLine> Outlook(OutlookTransferResult? r, bool restore)
     {
         if (r is null) return [new(MarkKind.Off, restore ? "Boîte Outlook non restaurée" : "Aucune boîte Outlook sauvegardée")];

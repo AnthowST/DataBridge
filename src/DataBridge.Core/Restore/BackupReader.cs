@@ -185,17 +185,24 @@ public static class BackupReader
         if (m.Printers is { } pr && Resolve(pr.File, "Imprimantes", true) is { } prFull)
             printers = new BackupPrinters(pr.File, prFull, new FileInfo(prFull).Length, pr.Printers);
 
-        BackupMailbox? mailbox = null;
-        if (m.OutlookMailbox is { } mb)
+        // 2.3: every mailbox of "outlookMailboxes"; a 2.1 / 2.2 backup only has "outlookMailbox".
+        var mailboxes = new List<BackupMailbox>();
+        // The first mailbox is always read from "outlookMailbox" (the field every version writes), so both fields can
+        // never disagree on it: its paths go through the same checks as the others.
+        var manifestMailboxes = new List<ManifestOutlookMailbox>();
+        if (m.OutlookMailbox is { } first) manifestMailboxes.Add(first);
+        else if (m.OutlookMailboxes.Count > 0) manifestMailboxes.Add(m.OutlookMailboxes[0]);
+        manifestMailboxes.AddRange(m.OutlookMailboxes.Skip(1));
+        foreach (var mb in manifestMailboxes)
         {
             var pst = mb.PstFile is { Length: > 0 } ? Resolve(mb.PstFile, "Boîte Outlook (PST)", true) : null;
             var auto = mb.AutocompleteFile is { Length: > 0 } ? Resolve(mb.AutocompleteFile, "Autocomplétion Outlook", true) : null;
             if (pst != null || auto != null)
-                mailbox = new BackupMailbox(mb.MailboxName, Outlook.OutlookCategoryText.FromNames(mb.Categories),
+                mailboxes.Add(new BackupMailbox(mb.MailboxName, Outlook.OutlookCategoryText.FromNames(mb.Categories),
                     pst != null ? mb.PstFile : null, pst, auto != null ? mb.AutocompleteFile : null, auto,
-                    mb.Mails, mb.Contacts, mb.Events, mb.Status);
+                    mb.Mails, mb.Contacts, mb.Events, mb.Status, mb.Kind ?? ""));
             if (mb.Status is "partial" or "failed")
-                warnings.Add("La boîte Outlook n'a été sauvegardée que partiellement (voir le compte rendu dans Outlook\\Boite).");
+                warnings.Add($"La boîte Outlook {mb.MailboxName} n'a été sauvegardée que partiellement (voir le compte rendu dans {mb.RelativePath}).");
         }
 
         if (m.Status is "cancelled") warnings.Add("Cette sauvegarde a été interrompue par l'utilisateur : elle peut être incomplète.");
@@ -220,7 +227,7 @@ public static class BackupReader
             NetworkDrives = drives,
             Wallpaper = wallpaper,
             Printers = printers,
-            Mailbox = mailbox,
+            Mailboxes = mailboxes,
             Warnings = warnings,
             SecurityIssues = security,
         };

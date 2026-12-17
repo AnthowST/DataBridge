@@ -66,13 +66,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
         Pages = [Destination, Hub, Personal, Additional, Outlook, Browsers, Wifi, NetworkDrives, Wallpaper, Printers, Summary, Copy];
         Copy.IsEnabled = false;
         _currentPage = Destination;
-        Steps =
+
+        // Guided path (2.3): one page after the other, in a logical order, instead of a hub with "Personnaliser" tiles.
+        Flow =
         [
-            new WizardStep(1, "Sauvegarder", "Step_Mode", () => _shell.GoHome()),
-            new WizardStep(2, "Où", "Nav_Destination", () => GoTo(Destination)),
-            new WizardStep(3, "Quoi", "Step_What", () => GoTo(Hub)),
-            new WizardStep(4, "Lancer", "Nav_Summary", () => GoTo(Summary)),
+            (Destination, "Destination"), (Personal, "Dossiers"), (Browsers, "Navigateurs"), (Wallpaper, "Fond d'écran"),
+            (Wifi, "Wi-Fi"), (Outlook, "Outlook"), (Printers, "Imprimantes"), (NetworkDrives, "Lecteurs réseau"),
+            (Additional, "Autres fichiers"), (Summary, "Résumé"),
         ];
+        Steps = Flow.Select((f, i) =>
+        {
+            var page = f.Page;
+            return new WizardStep(i + 1, f.Title, page.AutomationId, () => GoTo(page), Flow.Count);
+        }).ToList();
 
         // Start sizing every personal folder in the background right away (progressively, UI stays responsive).
         foreach (var root in Selection.PersonalRoots.Where(r => r.Available))
@@ -116,7 +122,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
     public SummaryViewModel Summary { get; }
     public CopyViewModel Copy { get; }
     public ObservableCollection<WizardPage> Pages { get; }
-    /// <summary>The four steps shown at the top of the window.</summary>
+    /// <summary>The guided path, in order: each page is one step shown at the top of the window.</summary>
+    public IReadOnlyList<(WizardPage Page, string Title)> Flow { get; }
     public IReadOnlyList<WizardStep> Steps { get; }
 
     public ICommand NextCommand { get; }
@@ -191,9 +198,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
     }
 
     public bool IsSummaryPage => CurrentPage == Summary;
-    /// <summary>A page opened from a tile of step 3 ("Personnaliser"): its footer only brings back to step 3.</summary>
-    public bool IsDetailPage => CurrentPage != Destination && CurrentPage != Hub && CurrentPage != Summary && CurrentPage != Copy;
-    public string NextLabel => IsDetailPage ? "Terminé" : "Suivant";
+    /// <summary>Guided path: every page is part of the path, there is no "Personnaliser" sub-page any more.</summary>
+    public bool IsDetailPage => false;
+    public string NextLabel => "Suivant";
     public bool ShowFooter => CurrentPage != Copy;
 
     public bool IsCopying
@@ -320,28 +327,41 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
 
     // ------------------------------------------------------------------ navigation
 
-    // Main path: Où (Destination) → Quoi (Hub) → Lancer (Summary). A detailed page always comes back to Quoi.
+    // Guided path: Destination → Dossiers → Navigateurs → Fond d'écran → Wi-Fi → Outlook → Imprimantes → Lecteurs réseau
+    // → Autres fichiers → Résumé. "Suivant" / "Précédent" walk the path; the steps on top jump directly to a page.
 
-    private void GoNext() => CurrentPage = CurrentPage == Hub ? Summary : Hub;
+    /// <summary>Index of the current page in the path (the copy progress counts as the summary).</summary>
+    private int FlowIndex
+    {
+        get
+        {
+            var page = CurrentPage == Copy ? Summary : CurrentPage;
+            for (var i = 0; i < Flow.Count; i++)
+                if (Flow[i].Page == page) return i;
+            return 0;
+        }
+    }
+
+    private void GoNext() => CurrentPage = Flow[Math.Min(FlowIndex + 1, Flow.Count - 1)].Page;
 
     private void GoPrevious()
     {
         if (CurrentPage == Destination) _shell.GoHome();
-        else CurrentPage = CurrentPage == Hub ? Destination : Hub;
+        else CurrentPage = Flow[Math.Max(FlowIndex - 1, 0)].Page;
     }
 
     public void GoTo(WizardPage page) => CurrentPage = page;
 
     private void UpdateSteps()
     {
-        if (Steps is null) return;
-        var current = CurrentPage == Destination ? 2 : CurrentPage == Summary || CurrentPage == Copy ? 4 : 3;
+        if (Steps is null || Flow is null) return;
+        var current = FlowIndex + 1;
         var locked = IsCopying || IsLaunching || IsFinished;
         foreach (var s in Steps)
         {
             s.IsCurrent = s.Number == current;
-            // "Où" is only green once a valid destination is chosen (it can be skipped and chosen later from the summary).
-            s.IsDone = (s.Number < current && (s.Number != 2 || Destination.IsValid)) || (IsFinished && s.Number == 4);
+            // "Destination" is only green once a valid destination is chosen (it can be chosen later from the summary).
+            s.IsDone = (s.Number < current && (s.Number != 1 || Destination.IsValid)) || (IsFinished && s.Number == Steps.Count);
             s.CanGo = !locked && s.Number != current;
         }
     }

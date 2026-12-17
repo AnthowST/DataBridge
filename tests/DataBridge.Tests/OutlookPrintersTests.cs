@@ -211,6 +211,27 @@ public class OutlookPrintersTests
     }
 
     [Fact]
+    public void Several_mailboxes_each_get_their_own_folder_and_content()
+    {
+        using var t = new TempTree();
+        var selection = new BackupSelection { Profile = RestoreTests.Profile(t.Dir(@"Users\Old"), "Old") };
+        selection.OutlookMailboxes =
+        [
+            new OutlookBackupJob("a", "anthony@exemple.ch", OutlookCategories.All, Kind: "Microsoft 365 (Exchange Online)"),
+            new OutlookBackupJob("b", "vide", OutlookCategories.None),                 // nothing checked: skipped
+            new OutlookBackupJob("c", "perso@imap.ch", OutlookCategories.Mails, Kind: "IMAP"),
+        ];
+
+        var plan = selection.BuildPlan(t.Dir("Dest"), "Backup");
+        Assert.Equal(2, plan.Mailboxes.Count);
+        Assert.Equal(@"Outlook\Boite", plan.Mailboxes[0].RelativePath);
+        Assert.Equal(@"Outlook\Boite-2", plan.Mailboxes[1].RelativePath);
+        Assert.Equal(OutlookCategories.Mails, plan.Mailboxes[1].Categories);
+        Assert.Equal("IMAP", plan.Mailboxes[1].Kind);
+        Assert.Same(plan.Mailboxes[0], plan.Outlook);
+    }
+
+    [Fact]
     public void Outlook_categories_round_trip_through_their_manifest_names()
     {
         foreach (var c in new[] { OutlookCategories.None, OutlookCategories.Mails, OutlookCategories.Calendar | OutlookCategories.Autocomplete, OutlookCategories.All })

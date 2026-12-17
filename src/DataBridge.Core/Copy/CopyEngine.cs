@@ -128,8 +128,11 @@ public sealed class CopyEngine
                 RunNetworkDrives(_plan.NetworkDrives);
             if (!StopRequested && _plan.Printers is { } printers)
                 RunPrinters(printers);
-            if (!StopRequested && _plan.Outlook is { } mailbox)
+            foreach (var mailbox in _plan.Mailboxes)
+            {
+                if (StopRequested) break;
                 RunOutlook(mailbox);
+            }
         }
         catch (Exception ex)
         {
@@ -353,7 +356,7 @@ public sealed class CopyEngine
             _progress.ExtraDone = done;
             _progress.ExtraTotal = total;
         }, _ct);
-        _result.Outlook = r;
+        _result.Mailboxes.Add(r);
         if (!r.Ok && !r.Cancelled)
             Issue(IssueKind.Other, IssueSeverity.Error, "Outlook — " + job.StoreName, r.Headline);
     }

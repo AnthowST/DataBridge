@@ -92,6 +92,15 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- 2.3: several mailboxes in the backup: choose the one to restore (one per run). -->
+                    <StackPanel Margin="30,10,0,0" Visibility="{Binding HasSeveralMailboxes, Converter={StaticResource Visible}}">
+                        <TextBlock Text="BOÎTE DE LA SAUVEGARDE À RESTAURER" Style="{StaticResource Label}" />
+                        <ComboBox ItemsSource="{Binding SourceMailboxes}" SelectedIndex="{Binding SelectedSourceIndex, Mode=TwoWay}" Margin="0,4,0,0" MaxWidth="520"
+                                  HorizontalAlignment="Left" MinWidth="320" AutomationProperties.AutomationId="RestoreSourceMailbox" />
+                        <TextBlock Text="La sauvegarde contient plusieurs boîtes : restaurez-les une par une (relancez la restauration pour la suivante)."
+                                   Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+
                     <StackPanel Visibility="{Binding IncludeMailbox, Converter={StaticResource Visible}}">
                     <!-- Categories, right under the main checkbox (tout le contenu de chaque catégorie cochée) -->
                     <StackPanel Margin="30,10,0,0" AutomationProperties.AutomationId="RestoreOutlookCategories">

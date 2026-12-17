@@ -71,7 +71,14 @@ public sealed class BackupSelection
     /// <summary>Checked network drives (by letter, "Z:").</summary>
     public HashSet<string> SelectedNetworkDrives { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Outlook mailbox to export (2.1): chosen on the Outlook page, null when none was chosen.</summary>
-    public Outlook.OutlookBackupJob? OutlookMailbox { get; set; }
+    /// <summary>2.3: every mailbox chosen, each with its own categories (their folders are given by <see cref="BuildPlan"/>).</summary>
+    public List<Outlook.OutlookBackupJob> OutlookMailboxes { get; set; } = [];
+    /// <summary>First mailbox (2.1 API, kept for compatibility).</summary>
+    public Outlook.OutlookBackupJob? OutlookMailbox
+    {
+        get => OutlookMailboxes.Count > 0 ? OutlookMailboxes[0] : null;
+        set => OutlookMailboxes = value is null ? [] : [value];
+    }
     /// <summary>Printers of this PC (2.1), read on the Imprimantes page; null until then.</summary>
     public DataBridge.Printers.Inventory.LiveInventory? PrinterInventory { get; set; }
     /// <summary>Checked printers (PrintBridge printer ids).</summary>
@@ -297,7 +304,8 @@ public sealed class BackupSelection
         if (PrinterInventory != null)
             foreach (var p in PrinterInventory.Printers.Where(p => !SelectedPrinters.Contains(p.Entry.Id)))
                 notSelected.Add($"Imprimante {p.Entry.Name} : non sélectionnée");
-        var mailbox = OutlookMailbox is { Categories: not Outlook.OutlookCategories.None } m ? m : null;
+        var mailboxes = OutlookMailboxes.Where(m => m.Categories != Outlook.OutlookCategories.None)
+            .Select((m, i) => m with { RelativePath = Outlook.OutlookBackupJob.RelativePathFor(i) }).ToList();
 
         return new CopyPlan
         {
@@ -310,7 +318,7 @@ public sealed class BackupSelection
                 : null,
             NetworkDrives = drives,
             Printers = printerIds.Count > 0 ? new PrinterTransfer.PrinterBackupJob(PrinterInventory!, printerIds) : null,
-            Outlook = mailbox,
+            Mailboxes = mailboxes,
             SkipCloudOnly = SkipCloudOnly,
             NotSelected = notSelected,
             OneDriveLines = OneDriveLogLines(),
