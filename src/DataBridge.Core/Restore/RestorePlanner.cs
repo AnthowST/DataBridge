@@ -242,6 +242,14 @@ public static class RestorePlanner
         if (pins.Count > 0 || startMenuFile != null)
             shellPins = new ShellPinsRestoreItem(backup.TaskbarPins?.Folder, pins, startMenuFile);
 
+        // 2.4: browser password CSVs the user chose to put back.
+        var passwords = new List<Detection.PasswordRestoreItem>();
+        foreach (var pw in backup.Passwords)
+            if (s.SelectedPasswords.Contains(pw.Kind))
+                passwords.Add(new Detection.PasswordRestoreItem(pw.Kind, pw.FullPath, pw.Count));
+            else
+                notSelected.Add($"Mots de passe {Detection.BrowserProcessService.DisplayName(pw.Kind)} : non sélectionnés");
+
         return new RestorePlan
         {
             Backup = backup,
@@ -255,6 +263,7 @@ public static class RestorePlanner
             Printers = printers,
             Outlook = outlook,
             ShellPins = shellPins,
+            Passwords = passwords,
             Policy = s.Policy,
             NotSelected = notSelected,
             SafetyRoot = safetyRoot,

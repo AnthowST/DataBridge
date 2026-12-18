@@ -127,6 +127,7 @@ public sealed class RestoreEngine
             if (!StopRequested && _plan.Outlook is { } outlook) RunOutlook(outlook);
             // Last: Explorer is restarted, the taskbar and Start menu blink a few seconds.
             if (!StopRequested && _plan.ShellPins is { } shellPins) RunShellPins(shellPins);
+            if (!StopRequested && _plan.Passwords.Count > 0) RunPasswords();
         }
         catch (OperationCanceledException)
         {
@@ -502,6 +503,24 @@ public sealed class RestoreEngine
         if (Directory.Exists(safety) && Directory.EnumerateFileSystemEntries(safety).Any()) _result.SafetyUsed = true;
         Issue(r.Ok ? IssueKind.Restored : IssueKind.WriteError, r.Ok ? IssueSeverity.Info : IssueSeverity.Error,
             "Barre des tâches / menu Démarrer", r.Error is null ? r.Message : r.Message + " " + r.Error);
+    }
+
+    /// <summary>
+    /// Browser passwords (2.4): copies each CSV out of the backup and opens the browser's import page. DataBridge does
+    /// not import on its own — the browser gates the import. In tests (SkipExplorerRestart) no browser is launched.
+    /// </summary>
+    private void RunPasswords()
+    {
+        _progress.Category = RestoreCategories.Windows;
+        _progress.Item = "Mots de passe des navigateurs";
+        var tempRoot = Path.Combine(_plan.Target.DataFolder, "PasswordImport");
+        foreach (var item in _plan.Passwords)
+        {
+            var r = Detection.BrowserPasswordService.PrepareImport(item, tempRoot, launch: !_plan.Target.SkipExplorerRestart);
+            _result.Passwords.Add(r);
+            Issue(r.Ok ? IssueKind.Restored : IssueKind.WriteError, r.Ok ? IssueSeverity.Info : IssueSeverity.Error,
+                "Mots de passe " + Detection.BrowserProcessService.DisplayName(item.Kind), r.Message);
+        }
     }
 
     // ------------------------------------------------------------------ printers, Outlook (2.1)

@@ -74,6 +74,7 @@ public sealed class RestoreLogWriter
             WritePrinters(log, plan, result);
             WriteOutlook(log, plan, result);
             WriteShellPins(log, plan, result);
+            WritePasswords(log, plan, result);
             WriteSection(log, "ERREURS", "errors", result.ErrorCount);
             WriteSection(log, "FICHIERS REMPLACÉS", "replaced", (int)result.ReplacedFiles);
             WriteSection(log, "FICHIERS EXISTANTS CONSERVÉS", "kept", result.KeptFiles);
@@ -263,6 +264,15 @@ public sealed class RestoreLogWriter
             log.WriteLine($"{d.Letter} → {d.RemotePath} (compte : {d.AccountLabel}) : {r?.Message ?? "non traité"}");
         }
     }
+    private static void WritePasswords(StreamWriter log, RestorePlan plan, RestoreResult result)
+    {
+        if (plan.Passwords.Count == 0) return;
+        Title(log, "MOTS DE PASSE DES NAVIGATEURS");
+        foreach (var r in result.Passwords)
+            log.WriteLine($"{Detection.BrowserProcessService.DisplayName(r.Kind)} : {r.Message}");
+        log.WriteLine("Rappel : importez le CSV dans le navigateur, puis effacez le fichier temporaire.");
+    }
+
     private static void WriteShellPins(StreamWriter log, RestorePlan plan, RestoreResult result)
     {
         Title(log, "BARRE DES TÂCHES ET MENU DÉMARRER");

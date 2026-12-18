@@ -149,6 +149,7 @@ public sealed class RestorePlan
     public IntPtr OwnerWindow { get; set; }
     public WallpaperRestoreItem? Wallpaper { get; init; }
     public ShellPinsRestoreItem? ShellPins { get; init; }
+    public IReadOnlyList<Detection.PasswordRestoreItem> Passwords { get; init; } = [];
     /// <summary>Printers to restore (PrintBridge plan: only the selected, restorable printers are touched).</summary>
     public DataBridge.Printers.Restore.RestorePlan? Printers { get; init; }
     /// <summary>Outlook mailbox to restore into the chosen mailbox of this profile.</summary>
@@ -166,7 +167,7 @@ public sealed class RestorePlan
     public IReadOnlyList<DataBridge.Printers.Restore.PrinterPlan> PrintersToRestore => Printers?.ToRestore.ToList() ?? [];
     /// <summary>One UAC prompt will be shown during the restore (machine operations of the printers only).</summary>
     public bool PrintersNeedAdmin => PrintersToRestore.Count > 0 && Printers!.NeedsAdmin;
-    public bool IsEmpty => Items.Count == 0 && Wifi.Count == 0 && NetworkDrives.Count == 0 && Wallpaper is null && PrintersToRestore.Count == 0 && Outlook is null && ShellPins is null;
+    public bool IsEmpty => Items.Count == 0 && Wifi.Count == 0 && NetworkDrives.Count == 0 && Wallpaper is null && PrintersToRestore.Count == 0 && Outlook is null && ShellPins is null && Passwords.Count == 0;
 }
 
 public enum ValidationSeverity { Blocking, Warning }

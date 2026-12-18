@@ -65,6 +65,8 @@ public sealed class BackupSelection
     /// <summary>2.3: Start menu pins of Windows 11 (one file, saved as a whole).</summary>
     public StartMenuInfo? StartMenu { get; set; }
     public bool IncludeStartMenu { get; set; } = true;
+    /// <summary>2.4: browser password CSVs the user exported (one per browser), staged by the UI.</summary>
+    public List<PasswordCapture> PasswordCaptures { get; } = [];
     public List<WifiProfileInfo> WifiProfiles { get; } = [];
     public HashSet<string> SelectedWifi { get; } = new(StringComparer.Ordinal);
     /// <summary>
@@ -334,6 +336,7 @@ public sealed class BackupSelection
             Printers = printerIds.Count > 0 ? new PrinterTransfer.PrinterBackupJob(PrinterInventory!, printerIds) : null,
             Mailboxes = mailboxes,
             ShellPins = pins.Count > 0 || startMenu != null ? new ShellPinsJob(pins, startMenu) : null,
+            Passwords = PasswordCaptures.Count > 0 ? new PasswordsJob(PasswordCaptures.ToList()) : null,
             SkipCloudOnly = SkipCloudOnly,
             NotSelected = notSelected,
             OneDriveLines = OneDriveLogLines(),

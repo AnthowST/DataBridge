@@ -247,6 +247,11 @@ public sealed class RestoreHubViewModel(RestoreViewModel restore) : SelectionHub
                 r.Taskbar.Pins.Count + (r.Taskbar.StartMenuExists ? 1 : 0)),
             v => { r.Taskbar.IncludeAllPins = v; if (r.Taskbar.StartMenuExists) r.Taskbar.IncludeStartMenu = v; }, () => true,
             () => "Remplace les épingles de ce PC ; l'Explorateur est relancé à la fin."));
+        Add(b.Passwords.Count > 0, "mots de passe", () => new HubTile(r.Passwords, "Mots de passe des navigateurs", "",
+            () => r.GoTo(r.Passwords),
+            () => HubTile.StateOf(r.Passwords.Browsers.Count(p => p.IsSelected), r.Passwords.Browsers.Count),
+            v => { foreach (var p in r.Passwords.Browsers) p.IsSelected = v; }, () => true,
+            () => "En clair · la page d'import du navigateur s'ouvrira à la fin de la restauration."));
         Add(b.Printers != null, "imprimantes", () => new HubTile(r.Printers, "Imprimantes", "", () => r.GoTo(r.Printers),
             () => HubTile.StateOf(r.Printers.Items.Count(i => i.IsSelected), r.Printers.Items.Count(i => i.IsSelectable)), r.Printers.SetAll,
             () => true,

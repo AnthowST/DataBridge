@@ -110,6 +110,7 @@ public sealed class RestoreResult
     public List<NetworkDriveRestoreResult> NetworkDrives { get; } = [];
     public WallpaperRestoreResult? Wallpaper { get; set; }
     public Detection.ShellPinsRestoreResult? ShellPins { get; set; }
+    public List<Detection.PasswordRestoreResult> Passwords { get; } = [];
     /// <summary>Printers restored (2.1), null when none was selected.</summary>
     public PrinterTransfer.PrinterRestoreResult? Printers { get; set; }
     /// <summary>Outlook mailbox restored (2.1), null when not selected.</summary>
@@ -120,5 +121,5 @@ public sealed class RestoreResult
     public bool HasWarnings => ErrorCount > 0 || Wifi.Any(w => w.Outcome is WifiRestoreOutcome.NotRestored or WifiRestoreOutcome.Failed)
                                || NetworkDrives.Any(d => d.Outcome is not (NetworkDriveRestoreOutcome.Connected or NetworkDriveRestoreOutcome.AlreadyPresent))
                                || Wallpaper is { Applied: false, ApplyRequested: true } || SkippedCount > 0 || InterruptedFiles > 0
-                               || Printers is { Ok: false } || Outlook is { Ok: false } || ShellPins is { Ok: false };
+                               || Printers is { Ok: false } || Outlook is { Ok: false } || ShellPins is { Ok: false } || Passwords.Any(p => !p.Ok);
 }

@@ -46,6 +46,8 @@ public sealed class BackupManifest
     public ManifestTaskbarPins? TaskbarPins { get; set; }
     /// <summary>2.3: Start menu pins of Windows 11 (start2.bin). Optional: older readers ignore it.</summary>
     public ManifestStartMenu? StartMenu { get; set; }
+    /// <summary>2.4: browser password CSVs (plaintext, in Passwords\). Null/absent when none was exported; older readers ignore it.</summary>
+    public List<ManifestPasswordFile>? Passwords { get; set; }
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -187,6 +189,14 @@ public sealed class ManifestTaskbarPins
     public string RelativePath { get; set; } = "";
     public List<string> Pins { get; set; } = [];
     public string? WindowsBuild { get; set; }
+}
+
+/// <summary>One browser's exported passwords (name of the browser, relative CSV path, row count; never the values).</summary>
+public sealed class ManifestPasswordFile
+{
+    public string Browser { get; set; } = "";
+    public string RelativePath { get; set; } = "";
+    public int Count { get; set; }
 }
 
 public sealed class ManifestStartMenu

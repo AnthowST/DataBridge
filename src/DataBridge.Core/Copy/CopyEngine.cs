@@ -128,6 +128,8 @@ public sealed class CopyEngine
                 RunNetworkDrives(_plan.NetworkDrives);
             if (!StopRequested && _plan.ShellPins is { } shellPins)
                 RunShellPins(shellPins);
+            if (!StopRequested && _plan.Passwords is { } passwords)
+                RunPasswords(passwords);
             if (!StopRequested && _plan.Printers is { } printers)
                 RunPrinters(printers);
             foreach (var mailbox in _plan.Mailboxes)
@@ -334,6 +336,16 @@ public sealed class CopyEngine
         var r = ShellPinsService.Backup(job.TaskbarPins, job.StartMenu, _backupRoot);
         _result.ShellPins = r;
         if (!r.Ok) Issue(IssueKind.Other, IssueSeverity.Error, "Barre des tâches / menu Démarrer", r.Error!);
+    }
+
+    /// <summary>Browser password CSVs → Passwords\&lt;browser&gt;.csv. The user exported them; DataBridge only copies the files.</summary>
+    private void RunPasswords(PasswordsJob job)
+    {
+        _progress.Category = Categories.Windows;
+        _progress.Item = "Mots de passe des navigateurs";
+        var r = BrowserPasswordService.Backup(job.Captures, _backupRoot);
+        _result.Passwords = r;
+        if (!r.Ok) Issue(IssueKind.Other, IssueSeverity.Error, "Mots de passe des navigateurs", r.Error!);
     }
 
     /// <summary>Printers → Imprimantes\Imprimantes.prnbak (read-only export, session rights). A failure is reported, the backup goes on.</summary>

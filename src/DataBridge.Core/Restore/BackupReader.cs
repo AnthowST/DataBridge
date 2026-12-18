@@ -222,6 +222,26 @@ public static class BackupReader
             else security.Add($"Menu Démarrer : nom de fichier inattendu ({sm.RelativePath}).");
         }
 
+        // 2.4: browser password CSVs (plaintext). Each path is checked and the file must be a password CSV.
+        var passwords = new List<BackupPassword>();
+        foreach (var pw in m.Passwords?.OfType<ManifestPasswordFile>() ?? [])
+        {
+            if (!Enum.TryParse<Detection.BrowserKind>(pw.Browser, out var kind))
+            {
+                security.Add($"Mots de passe : navigateur inconnu dans la sauvegarde ({pw.Browser}).");
+                continue;
+            }
+            if (Resolve(pw.RelativePath, "Mots de passe", true) is not { } full) continue;
+            if (!full.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) || !Detection.BrowserPasswordService.LooksLikePasswordCsv(full))
+            {
+                security.Add($"Mots de passe : fichier refusé ({pw.RelativePath}) — ce n'est pas un export CSV de mots de passe.");
+                continue;
+            }
+            passwords.Add(new BackupPassword(kind, pw.RelativePath, full, pw.Count));
+        }
+        if (passwords.Count > 0)
+            warnings.Add("Cette sauvegarde contient des mots de passe en clair (export CSV des navigateurs) : conservez-la en lieu sûr.");
+
         if (m.Status is "cancelled") warnings.Add("Cette sauvegarde a été interrompue par l'utilisateur : elle peut être incomplète.");
         if (m.Status is "failed") warnings.Add("Cette sauvegarde s'est arrêtée sur une erreur : elle peut être incomplète.");
 
@@ -247,6 +267,7 @@ public static class BackupReader
             Mailboxes = mailboxes,
             TaskbarPins = taskbarPins,
             StartMenu = startMenu,
+            Passwords = passwords,
             Warnings = warnings,
             SecurityIssues = security,
         };

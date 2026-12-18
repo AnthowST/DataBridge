@@ -213,6 +213,19 @@ public static class BackupManifestWriter
                 m.StartMenu = new ManifestStartMenu { RelativePath = startRelative, Bytes = new FileInfo(startFile).Length, WindowsBuild = build };
         }
 
+        // 2.4: browser password CSVs. Only written when at least one was exported, so a password-free backup stays clean.
+        if (result.Passwords is { } pw)
+        {
+            var files = new List<ManifestPasswordFile>();
+            foreach (var (kind, file, count) in pw.Saved)
+            {
+                var rel = Path.Combine(BrowserPasswordService.BackupRelative, file);
+                if (Relative(Path.Combine(plan.BackupRoot, rel)) is { } passwordRelative)
+                    files.Add(new ManifestPasswordFile { Browser = kind.ToString(), RelativePath = passwordRelative, Count = count });
+            }
+            if (files.Count > 0) m.Passwords = files;
+        }
+
         if (m.PersonalFolders.Count > 0) m.Categories.Add("personalFolders");
         if (m.AdditionalItems.Count > 0) m.Categories.Add("additionalItems");
         if (m.OutlookSignatures != null) m.Categories.Add("outlookSignatures");
@@ -224,6 +237,7 @@ public static class BackupManifestWriter
         if (m.OutlookMailbox != null) m.Categories.Add("outlookMailbox");
         if (m.TaskbarPins != null) m.Categories.Add("taskbarPins");
         if (m.StartMenu != null) m.Categories.Add("startMenu");
+        if (m.Passwords is { Count: > 0 }) m.Categories.Add("passwords");
         return m;
     }
 

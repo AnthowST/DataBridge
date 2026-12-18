@@ -26,9 +26,9 @@
                     <StackPanel>
                         <TextBlock Text="Mots de passe enregistrés" FontWeight="SemiBold" />
                         <TextBlock TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Text="Les mots de passe enregistrés peuvent être protégés par Windows ou le navigateur et leur récupération n'est pas garantie par la copie du profil. Les mots de passe doivent être exportés manuellement avant la migration." />
+                                   Text="Les mots de passe de Firefox voyagent avec le profil copié ici. Pour Chrome et Edge, passez par l'étape « Mots de passe » : le navigateur les exporte lui-même après votre confirmation Windows." />
                         <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource Small}"
-                                   Text="DataBridge ne lit, n'extrait et ne déchiffre jamais les mots de passe." />
+                                   Text="DataBridge ne lit ni ne déchiffre jamais les mots de passe lui-même : c'est le navigateur qui les exporte à votre demande." />
                     </StackPanel>
                 </DockPanel>
             </Border>

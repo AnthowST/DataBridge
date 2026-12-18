@@ -45,6 +45,9 @@ public sealed record WifiJob(IReadOnlyList<WifiProfileInfo> Profiles, string Des
 /// <summary>2.3: selected taskbar pins and the Start menu file (null = not saved). Read-only for this PC.</summary>
 public sealed record ShellPinsJob(IReadOnlyList<TaskbarPin> TaskbarPins, StartMenuInfo? StartMenu);
 
+/// <summary>2.4: browser password CSVs the user exported, copied into Passwords\&lt;browser&gt;.csv. Plaintext — warned in the UI.</summary>
+public sealed record PasswordsJob(IReadOnlyList<PasswordCapture> Captures);
+
 public sealed class CopyPlan
 {
     public required ProfileInfo Profile { get; init; }
@@ -66,6 +69,8 @@ public sealed class CopyPlan
     }
     /// <summary>Taskbar pins and Start menu saved after the files (2.3), null when neither was chosen.</summary>
     public ShellPinsJob? ShellPins { get; init; }
+    /// <summary>Browser password CSVs saved after the files (2.4), null when none was captured.</summary>
+    public PasswordsJob? Passwords { get; init; }
     public bool SkipCloudOnly { get; init; } = true;
     /// <summary>Lines describing what was deliberately not selected (for the log).</summary>
     public IReadOnlyList<string> NotSelected { get; init; } = [];

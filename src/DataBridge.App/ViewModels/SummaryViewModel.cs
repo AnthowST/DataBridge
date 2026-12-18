@@ -189,6 +189,7 @@ public sealed class SummaryViewModel : PageViewModel
             var detail = $"{card.Model.SelectedProfiles.Count} profil(s) · {SizeOf(JobTotals(j => j.Category == Categories.Browsers && j.Label.StartsWith(card.Name)))}";
             apps.Add(new SummaryLine(card.IsRunning ? MarkKind.Warn : MarkKind.Ok, card.ShortName, card.IsRunning ? detail + " · ouvert" : detail));
         }
+        apps.Add(PasswordsSummary.Backup(s.PasswordCaptures));
         groups.Add(new SummaryGroup("Applications", apps));
 
         // Network

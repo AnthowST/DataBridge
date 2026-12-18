@@ -66,6 +66,7 @@ public sealed class CopyLogWriter
             WritePrinters(log, plan, result);
             WriteOutlookMailbox(log, plan, result);
             WriteShellPins(log, plan, result);
+            WritePasswords(log, plan, result);
             WriteSection(log, "ÉLÉMENTS IGNORÉS", "ignored", result.SkippedFileCount + result.InterruptedFileCount);
             WriteSection(log, "FICHIERS DISPONIBLES UNIQUEMENT EN LIGNE (OneDrive / cloud) — NON TÉLÉCHARGÉS, NON COPIÉS", "cloud", result.SkippedCloudOnlyCount);
             WriteSection(log, "ERREURS", "errors", result.ErrorCount);
@@ -290,6 +291,25 @@ public sealed class CopyLogWriter
         foreach (var line in result.Printers.LogLines()) log.WriteLine(line);
         log.WriteLine("Export en lecture seule, avec les droits de la session. Aucune page de test n'est imprimée.");
     }
+    private static void WritePasswords(StreamWriter log, CopyPlan plan, CopyResult result)
+    {
+        Title(log, "MOTS DE PASSE DES NAVIGATEURS");
+        if (plan.Passwords is null)
+        {
+            log.WriteLine("Non sélectionnés.");
+            return;
+        }
+        if (result.Passwords is not { } r)
+        {
+            log.WriteLine("Non enregistrés (sauvegarde arrêtée avant cette étape).");
+            return;
+        }
+        foreach (var (kind, file, count) in r.Saved)
+            log.WriteLine($"{kind} : {count} mot(s) de passe exporté(s) -> Passwords\\{file}");
+        if (r.Error != null) log.WriteLine("Erreur : " + r.Error);
+        log.WriteLine("Ces fichiers CSV contiennent les mots de passe EN CLAIR : conservez la sauvegarde en lieu sûr et effacez-les après la migration.");
+    }
+
     private static void WriteShellPins(StreamWriter log, CopyPlan plan, CopyResult result)
     {
         Title(log, "BARRE DES TÂCHES ET MENU DÉMARRER");

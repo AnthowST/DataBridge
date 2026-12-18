@@ -194,6 +194,7 @@ public sealed class RestoreSummaryViewModel : RestorePageViewModel
                 $"{m.Source.MailboxName} → {m.TargetName} · {Core.Outlook.OutlookCategoryText.Describe(m.Selected & m.Source.Available)}"
                 + (Core.Outlook.OutlookSession.IsOutlookRunning() ? "" : " · Outlook fermé")),
         });
+        apps.Add(PasswordsSummary.Restore(s));
         groups.Add(new SummaryGroup("Applications", apps));
 
         var wifiCount = s.Backup.Wifi.Count(w => s.SelectedWifi.Contains(w.RelativePath));
@@ -517,7 +518,7 @@ public sealed class RestoreProgressViewModel : RestorePageViewModel
         WindowsLines = r.Wallpaper is { } wp
             ? [new(wp.Applied || (wp.Copied && !wp.ApplyRequested) ? MarkKind.Ok : wp.Copied ? MarkKind.Warn : MarkKind.Error, wp.Applied ? "Fond d'écran appliqué" : wp.Message)]
             : [new(MarkKind.Off, "Fond d'écran non restauré")];
-        WindowsLines = [.. WindowsLines, .. TaskbarSummary.RestoreResult(r.ShellPins)];
+        WindowsLines = [.. WindowsLines, .. TaskbarSummary.RestoreResult(r.ShellPins), .. PasswordsSummary.RestoreResult(r.Passwords)];
         OutlookLines = ExtraResultLines.Outlook(r.Outlook, restore: true);
         PrinterLines = ExtraResultLines.PrintersRestore(r.Printers);
 

@@ -59,11 +59,12 @@ public sealed class RestoreViewModel : ObservableObject, IDisposable, IExplorerH
         NetworkDrives = new RestoreNetworkDrivesViewModel(this);
         Wallpaper = new RestoreWallpaperViewModel(this);
         Taskbar = new RestoreTaskbarViewModel(this);
+        Passwords = new RestorePasswordsViewModel(this);
         Printers = new RestorePrintersViewModel(this);
         Summary = new RestoreSummaryViewModel(this);
         Progress = new RestoreProgressViewModel(this);
         Hub = new RestoreHubViewModel(this);
-        Pages = [Source, Hub, Personal, Additional, Outlook, Browsers, Wifi, NetworkDrives, Wallpaper, Taskbar, Printers, Summary, Progress];
+        Pages = [Source, Hub, Personal, Additional, Outlook, Browsers, Passwords, Wifi, NetworkDrives, Wallpaper, Taskbar, Printers, Summary, Progress];
         foreach (var p in Pages) p.IsEnabled = p == Source;
         _currentPage = Source;
         Steps =
@@ -107,6 +108,7 @@ public sealed class RestoreViewModel : ObservableObject, IDisposable, IExplorerH
     public RestoreNetworkDrivesViewModel NetworkDrives { get; }
     public RestoreWallpaperViewModel Wallpaper { get; }
     public RestoreTaskbarViewModel Taskbar { get; }
+    public RestorePasswordsViewModel Passwords { get; }
     public RestorePrintersViewModel Printers { get; }
     public RestoreSummaryViewModel Summary { get; }
     public RestoreProgressViewModel Progress { get; }
@@ -238,6 +240,7 @@ public sealed class RestoreViewModel : ObservableObject, IDisposable, IExplorerH
         NetworkDrives.Load();
         Wallpaper.Load();
         Taskbar.Load();
+        Passwords.Load();
         Printers.Load();
         foreach (var p in Pages) p.IsEnabled = p != Progress;
         Source.MarkUsed();

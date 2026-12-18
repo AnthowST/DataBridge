@@ -65,18 +65,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
         NetworkDrives = new NetworkDrivesViewModel(this);
         Wallpaper = new WallpaperViewModel(this);
         Taskbar = new TaskbarViewModel(this);
+        Passwords = new PasswordsViewModel(this);
         Printers = new PrintersViewModel(this);
         Summary = new SummaryViewModel(this);
         Copy = new CopyViewModel(this);
         Hub = new BackupHubViewModel(this);
-        Pages = [Destination, Hub, Personal, Additional, Outlook, Browsers, Wifi, NetworkDrives, Wallpaper, Taskbar, Printers, Summary, Copy];
+        Pages = [Destination, Hub, Personal, Additional, Outlook, Browsers, Passwords, Wifi, NetworkDrives, Wallpaper, Taskbar, Printers, Summary, Copy];
         Copy.IsEnabled = false;
         _currentPage = Destination;
 
         // Guided path (2.3): one page after the other, in a logical order, instead of a hub with "Personnaliser" tiles.
         Flow =
         [
-            (Destination, "Destination"), (Personal, "Dossiers"), (Browsers, "Navigateurs"), (Wallpaper, "Fond d'écran"),
+            (Destination, "Destination"), (Personal, "Dossiers"), (Browsers, "Navigateurs"), (Passwords, "Mots de passe"), (Wallpaper, "Fond d'écran"),
             (Taskbar, "Barre des tâches"), (Wifi, "Wi-Fi"), (Outlook, "Outlook"), (Printers, "Imprimantes"), (NetworkDrives, "Lecteurs réseau"),
             (Additional, "Autres fichiers"), (Summary, "Résumé"),
         ];
@@ -125,6 +126,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
     public NetworkDrivesViewModel NetworkDrives { get; }
     public WallpaperViewModel Wallpaper { get; }
     public TaskbarViewModel Taskbar { get; }
+    public PasswordsViewModel Passwords { get; }
     public PrintersViewModel Printers { get; }
     public SummaryViewModel Summary { get; }
     public CopyViewModel Copy { get; }
