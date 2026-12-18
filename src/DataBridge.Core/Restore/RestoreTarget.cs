@@ -26,6 +26,9 @@ public sealed class RestoreTarget
     public required string LocalAppData { get; init; }
     public required IReadOnlyList<BrowserInfo> Browsers { get; init; }
     public bool SkipWallpaperApply { get; init; }
+    /// <summary>2.3: registry key of the taskbar pins (a test key under DATABRIDGE_TEST_*) and whether Explorer may be restarted.</summary>
+    public string TaskbandKey { get; init; } = ShellPinsService.TaskbandKeyPath;
+    public bool SkipExplorerRestart { get; init; }
 
     public string SignaturesPath => Path.Combine(RoamingAppData, @"Microsoft\Signatures");
     public string TranscodedWallpaperPath => Path.Combine(RoamingAppData, @"Microsoft\Windows\Themes\TranscodedWallpaper");
@@ -54,6 +57,9 @@ public sealed class RestoreTarget
             LocalAppData = local,
             Browsers = BrowserDetector.DetectAll(local, roaming),
             SkipWallpaperApply = overrides?.SkipWallpaperApply ?? false,
+            // Test redirections never touch the real taskbar nor restart Explorer.
+            TaskbandKey = overrides is null ? ShellPinsService.TaskbandKeyPath : ShellPinsService.TestTaskbandKeyPath,
+            SkipExplorerRestart = overrides is not null,
         };
     }
 
@@ -67,5 +73,7 @@ public sealed class RestoreTarget
         LocalAppData = LocalAppData,
         Browsers = BrowserDetector.DetectAll(LocalAppData, RoamingAppData),
         SkipWallpaperApply = SkipWallpaperApply,
+        TaskbandKey = TaskbandKey,
+        SkipExplorerRestart = SkipExplorerRestart,
     };
 }

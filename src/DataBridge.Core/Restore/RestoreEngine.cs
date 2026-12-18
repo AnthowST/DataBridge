@@ -125,6 +125,8 @@ public sealed class RestoreEngine
             if (!StopRequested && _plan.Wallpaper is { } wallpaper) RunWallpaper(wallpaper);
             if (!StopRequested && _plan.PrintersToRestore.Count > 0) RunPrinters(_plan.Printers!);
             if (!StopRequested && _plan.Outlook is { } outlook) RunOutlook(outlook);
+            // Last: Explorer is restarted, the taskbar and Start menu blink a few seconds.
+            if (!StopRequested && _plan.ShellPins is { } shellPins) RunShellPins(shellPins);
         }
         catch (OperationCanceledException)
         {
@@ -486,6 +488,20 @@ public sealed class RestoreEngine
         if (r.Copied && Directory.Exists(Path.Combine(_plan.SafetyRoot, "Wallpaper"))) _result.SafetyUsed = true;
         Issue(r.Copied ? IssueKind.Restored : IssueKind.WriteError, r.Copied ? (r.Applied ? IssueSeverity.Info : IssueSeverity.Ignored) : IssueSeverity.Error,
             "Fond d'écran", r.Message);
+    }
+
+    /// <summary>Taskbar pins and Start menu (2.3): current ones kept in the safety folder first, then Explorer restarted once.</summary>
+    private void RunShellPins(ShellPinsRestoreItem item)
+    {
+        _progress.Category = RestoreCategories.Windows;
+        _progress.Item = "Barre des tâches et menu Démarrer";
+        var safety = Path.Combine(_plan.SafetyRoot, "BarreDesTaches");
+        var r = Detection.ShellPinsService.Restore(item.TaskbarFolder, item.Pins, item.StartMenuFile,
+            _plan.Target.RoamingAppData, _plan.Target.LocalAppData, safety, restartExplorer: !_plan.Target.SkipExplorerRestart, _plan.Target.TaskbandKey);
+        _result.ShellPins = r;
+        if (Directory.Exists(safety) && Directory.EnumerateFileSystemEntries(safety).Any()) _result.SafetyUsed = true;
+        Issue(r.Ok ? IssueKind.Restored : IssueKind.WriteError, r.Ok ? IssueSeverity.Info : IssueSeverity.Error,
+            "Barre des tâches / menu Démarrer", r.Error is null ? r.Message : r.Message + " " + r.Error);
     }
 
     // ------------------------------------------------------------------ printers, Outlook (2.1)

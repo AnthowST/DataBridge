@@ -42,6 +42,10 @@ public sealed class BackupManifest
     public List<ManifestOutlookMailbox> OutlookMailboxes { get; set; } = [];
     /// <summary>2.2: network drives of the session (letter, share, account name). Optional: older readers ignore it.</summary>
     public List<ManifestNetworkDrive> NetworkDrives { get; set; } = [];
+    /// <summary>2.3: taskbar pins (JSON + shortcuts in a folder of the backup). Optional: older readers ignore it.</summary>
+    public ManifestTaskbarPins? TaskbarPins { get; set; }
+    /// <summary>2.3: Start menu pins of Windows 11 (start2.bin). Optional: older readers ignore it.</summary>
+    public ManifestStartMenu? StartMenu { get; set; }
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -175,6 +179,21 @@ public sealed class ManifestPrinters
     public string File { get; set; } = "";
     public long Bytes { get; set; }
     public List<ManifestPrinter> Printers { get; set; } = [];
+}
+
+public sealed class ManifestTaskbarPins
+{
+    /// <summary>Relative path of taskbar-pins.json; the shortcuts are next to it.</summary>
+    public string RelativePath { get; set; } = "";
+    public List<string> Pins { get; set; } = [];
+    public string? WindowsBuild { get; set; }
+}
+
+public sealed class ManifestStartMenu
+{
+    public string RelativePath { get; set; } = "";
+    public long Bytes { get; set; }
+    public string? WindowsBuild { get; set; }
 }
 
 public sealed class ManifestPrinter

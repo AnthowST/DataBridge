@@ -205,6 +205,23 @@ public static class BackupReader
                 warnings.Add($"La boîte Outlook {mb.MailboxName} n'a été sauvegardée que partiellement (voir le compte rendu dans {mb.RelativePath}).");
         }
 
+        // 2.3: taskbar pins (JSON checked: shortcut names stay plain file names of its folder) and Start menu.
+        BackupTaskbarPins? taskbarPins = null;
+        if (m.TaskbarPins is { } tp && Resolve(tp.RelativePath, "Barre des tâches", true) is { } tpFull)
+        {
+            if (Detection.ShellPinsService.ReadFile(tpFull) is { Pins.Count: > 0 } file)
+                taskbarPins = new BackupTaskbarPins(tp.RelativePath, Path.GetDirectoryName(tpFull)!, file.Pins, tp.WindowsBuild ?? file.WindowsBuild);
+            else security.Add($"Barre des tâches : fichier refusé ({tp.RelativePath}) — illisible ou nom de raccourci non sûr.");
+        }
+        BackupStartMenu? startMenu = null;
+        if (m.StartMenu is { } sm && Resolve(sm.RelativePath, "Menu Démarrer", true) is { } smFull)
+        {
+            var name = Path.GetFileName(smFull);
+            if (name.Equals("start2.bin", StringComparison.OrdinalIgnoreCase) || name.Equals("start.bin", StringComparison.OrdinalIgnoreCase))
+                startMenu = new BackupStartMenu(sm.RelativePath, smFull, new FileInfo(smFull).Length, sm.WindowsBuild);
+            else security.Add($"Menu Démarrer : nom de fichier inattendu ({sm.RelativePath}).");
+        }
+
         if (m.Status is "cancelled") warnings.Add("Cette sauvegarde a été interrompue par l'utilisateur : elle peut être incomplète.");
         if (m.Status is "failed") warnings.Add("Cette sauvegarde s'est arrêtée sur une erreur : elle peut être incomplète.");
 
@@ -228,6 +245,8 @@ public static class BackupReader
             Wallpaper = wallpaper,
             Printers = printers,
             Mailboxes = mailboxes,
+            TaskbarPins = taskbarPins,
+            StartMenu = startMenu,
             Warnings = warnings,
             SecurityIssues = security,
         };

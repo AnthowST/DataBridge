@@ -56,6 +56,12 @@ public sealed record BackupWifiProfile(string Name, string RelativePath, string 
 
 public sealed record BackupWallpaper(string RelativePath, string FullPath, long Size);
 
+/// <summary>2.3: taskbar pins of the backup (read from taskbar-pins.json; the shortcuts are in <see cref="Folder"/>).</summary>
+public sealed record BackupTaskbarPins(string RelativePath, string Folder, IReadOnlyList<Detection.TaskbarPinsFileEntry> Pins, string? WindowsBuild);
+
+/// <summary>2.3: Start menu file of the backup (start2.bin), restored as a whole.</summary>
+public sealed record BackupStartMenu(string RelativePath, string FullPath, long Size, string? WindowsBuild);
+
 /// <summary>A network drive of the source session (2.2): letter, share and account name. Never a password.</summary>
 public sealed record BackupNetworkDrive(string Letter, string RemotePath, string? UserName, bool Persistent)
 {
@@ -115,6 +121,8 @@ public sealed class BackupContent
     public IReadOnlyList<BackupNetworkDrive> NetworkDrives { get; init; } = [];
     public BackupWallpaper? Wallpaper { get; init; }
     public BackupPrinters? Printers { get; init; }
+    public BackupTaskbarPins? TaskbarPins { get; init; }
+    public BackupStartMenu? StartMenu { get; init; }
     /// <summary>Every mailbox of the backup (2.3: several possible; a 2.1 / 2.2 backup has at most one).</summary>
     public IReadOnlyList<BackupMailbox> Mailboxes { get; init; } = [];
     /// <summary>First mailbox (2.1 API).</summary>
@@ -147,10 +155,12 @@ public sealed class BackupContent
         if (Wallpaper != null) yield return "Fond d'écran";
         if (Printers != null) yield return Format.Plural(Printers.Printers.Count, "imprimante", "imprimantes");
         if (Mailbox != null) yield return "Boîte Outlook";
+        if (TaskbarPins != null) yield return Format.Plural(TaskbarPins.Pins.Count, "épingle de la barre des tâches", "épingles de la barre des tâches");
+        if (StartMenu != null) yield return "Menu Démarrer";
     }
 
     public bool IsEmpty => Personal.Count == 0 && Additional.Count == 0 && Signatures is null && Browsers.Count == 0 && Wifi.Count == 0 && Wallpaper is null
-                           && Printers is null && Mailbox is null && NetworkDrives.Count == 0;
+                           && Printers is null && Mailbox is null && NetworkDrives.Count == 0 && TaskbarPins is null && StartMenu is null;
 }
 
 /// <summary>Result of opening a folder: the content, or why it cannot be restored.</summary>

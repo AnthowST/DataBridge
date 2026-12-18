@@ -231,6 +231,17 @@ public static class RestorePlanner
                     mb.Selected & mb.Source.Available, mb.IntoNewFolder, mb.ReplaceAutocompleteCache);
         }
 
+        // 9. Taskbar pins (in their saved order) and Start menu (2.3).
+        ShellPinsRestoreItem? shellPins = null;
+        var pins = backup.TaskbarPins?.Pins.Where((_, i) => s.SelectedTaskbarPins.Contains(i)).ToList() ?? [];
+        if (backup.TaskbarPins is { } allPins)
+            foreach (var p in allPins.Pins.Where((_, i) => !s.SelectedTaskbarPins.Contains(i)))
+                notSelected.Add($"Barre des tâches {p.Name} : non sélectionnée");
+        var startMenuFile = backup.StartMenu is { } sm && s.IncludeStartMenu ? sm.FullPath : null;
+        if (backup.StartMenu != null && !s.IncludeStartMenu) notSelected.Add("Menu Démarrer : non sélectionné");
+        if (pins.Count > 0 || startMenuFile != null)
+            shellPins = new ShellPinsRestoreItem(backup.TaskbarPins?.Folder, pins, startMenuFile);
+
         return new RestorePlan
         {
             Backup = backup,
@@ -243,6 +254,7 @@ public static class RestorePlanner
             Wallpaper = wallpaper,
             Printers = printers,
             Outlook = outlook,
+            ShellPins = shellPins,
             Policy = s.Policy,
             NotSelected = notSelected,
             SafetyRoot = safetyRoot,

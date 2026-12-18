@@ -47,6 +47,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
         Selection.IncludeSignatures = Selection.Signatures.Exists;
         Selection.Wallpaper = WallpaperInfo.Detect(Profile.RoamingAppData);
         Selection.IncludeWallpaper = Selection.Wallpaper.Exists;
+        // 2.3: taskbar pins (all checked) and Start menu.
+        Selection.TaskbarPins = ShellPinsService.DetectTaskbar(Profile.RoamingAppData);
+        Selection.SelectedTaskbarPins.UnionWith(Selection.TaskbarPins.Pins.Select(p => p.Index));
+        Selection.StartMenu = ShellPinsService.DetectStartMenu(Profile.LocalAppData);
+        Selection.IncludeStartMenu = Selection.StartMenu.Exists;
         foreach (var browser in BrowserDetector.DetectAll(Profile.LocalAppData, Profile.RoamingAppData))
             Selection.Browsers.Add(new BrowserSelection(browser));
 
@@ -59,11 +64,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
         Wifi = new WifiViewModel(this);
         NetworkDrives = new NetworkDrivesViewModel(this);
         Wallpaper = new WallpaperViewModel(this);
+        Taskbar = new TaskbarViewModel(this);
         Printers = new PrintersViewModel(this);
         Summary = new SummaryViewModel(this);
         Copy = new CopyViewModel(this);
         Hub = new BackupHubViewModel(this);
-        Pages = [Destination, Hub, Personal, Additional, Outlook, Browsers, Wifi, NetworkDrives, Wallpaper, Printers, Summary, Copy];
+        Pages = [Destination, Hub, Personal, Additional, Outlook, Browsers, Wifi, NetworkDrives, Wallpaper, Taskbar, Printers, Summary, Copy];
         Copy.IsEnabled = false;
         _currentPage = Destination;
 
@@ -71,7 +77,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
         Flow =
         [
             (Destination, "Destination"), (Personal, "Dossiers"), (Browsers, "Navigateurs"), (Wallpaper, "Fond d'écran"),
-            (Wifi, "Wi-Fi"), (Outlook, "Outlook"), (Printers, "Imprimantes"), (NetworkDrives, "Lecteurs réseau"),
+            (Taskbar, "Barre des tâches"), (Wifi, "Wi-Fi"), (Outlook, "Outlook"), (Printers, "Imprimantes"), (NetworkDrives, "Lecteurs réseau"),
             (Additional, "Autres fichiers"), (Summary, "Résumé"),
         ];
         Steps = Flow.Select((f, i) =>
@@ -118,6 +124,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IExplorerHost
     public WifiViewModel Wifi { get; }
     public NetworkDrivesViewModel NetworkDrives { get; }
     public WallpaperViewModel Wallpaper { get; }
+    public TaskbarViewModel Taskbar { get; }
     public PrintersViewModel Printers { get; }
     public SummaryViewModel Summary { get; }
     public CopyViewModel Copy { get; }

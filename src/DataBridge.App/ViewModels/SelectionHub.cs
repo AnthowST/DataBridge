@@ -241,6 +241,12 @@ public sealed class RestoreHubViewModel(RestoreViewModel restore) : SelectionHub
                 ? $"{Format.Plural(n, "lettre déjà utilisée", "lettres déjà utilisées")} sur ce PC : non restauré(s)." : null));
         Add(b.Wallpaper != null, "fond d'écran", () => new HubTile(r.Wallpaper, "Fond d'écran", "", () => r.GoTo(r.Wallpaper),
             () => r.Wallpaper.Include, v => r.Wallpaper.Include = v, () => true));
+        Add(b.TaskbarPins != null || b.StartMenu != null, "barre des tâches", () => new HubTile(r.Taskbar, "Barre des tâches et menu Démarrer", "",
+            () => r.GoTo(r.Taskbar),
+            () => HubTile.StateOf(r.Taskbar.Pins.Count(p => p.IsSelected) + (r.Taskbar.IncludeStartMenu ? 1 : 0),
+                r.Taskbar.Pins.Count + (r.Taskbar.StartMenuExists ? 1 : 0)),
+            v => { r.Taskbar.IncludeAllPins = v; if (r.Taskbar.StartMenuExists) r.Taskbar.IncludeStartMenu = v; }, () => true,
+            () => "Remplace les épingles de ce PC ; l'Explorateur est relancé à la fin."));
         Add(b.Printers != null, "imprimantes", () => new HubTile(r.Printers, "Imprimantes", "", () => r.GoTo(r.Printers),
             () => HubTile.StateOf(r.Printers.Items.Count(i => i.IsSelected), r.Printers.Items.Count(i => i.IsSelectable)), r.Printers.SetAll,
             () => true,

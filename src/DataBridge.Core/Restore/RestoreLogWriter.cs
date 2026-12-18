@@ -73,6 +73,7 @@ public sealed class RestoreLogWriter
             WriteWallpaper(log, plan, result);
             WritePrinters(log, plan, result);
             WriteOutlook(log, plan, result);
+            WriteShellPins(log, plan, result);
             WriteSection(log, "ERREURS", "errors", result.ErrorCount);
             WriteSection(log, "FICHIERS REMPLACÉS", "replaced", (int)result.ReplacedFiles);
             WriteSection(log, "FICHIERS EXISTANTS CONSERVÉS", "kept", result.KeptFiles);
@@ -262,6 +263,25 @@ public sealed class RestoreLogWriter
             log.WriteLine($"{d.Letter} → {d.RemotePath} (compte : {d.AccountLabel}) : {r?.Message ?? "non traité"}");
         }
     }
+    private static void WriteShellPins(StreamWriter log, RestorePlan plan, RestoreResult result)
+    {
+        Title(log, "BARRE DES TÂCHES ET MENU DÉMARRER");
+        if (plan.ShellPins is not { } item)
+        {
+            log.WriteLine(plan.Backup.TaskbarPins is null && plan.Backup.StartMenu is null ? "Absents de la sauvegarde." : "Non sélectionnés.");
+            return;
+        }
+        if (item.Pins.Count > 0) log.WriteLine("Barre des tâches : " + string.Join(", ", item.Pins.Select(p => p.Name)));
+        if (item.StartMenuFile != null) log.WriteLine("Menu Démarrer : " + item.StartMenuFile);
+        if (result.ShellPins is { } r)
+        {
+            log.WriteLine("Résultat : " + r.Message);
+            if (r.Error != null) log.WriteLine("Erreur : " + r.Error);
+        }
+        else log.WriteLine("Non restaurés (restauration arrêtée avant cette étape).");
+        log.WriteLine("Les épingles et le menu Démarrer d'avant sont conservés dans le dossier de sécurité (BarreDesTaches).");
+    }
+
 
     private static void WriteWallpaper(StreamWriter log, RestorePlan plan, RestoreResult result)
     {

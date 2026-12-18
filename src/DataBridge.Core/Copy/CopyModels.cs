@@ -187,11 +187,13 @@ public sealed class CopyResult
             if (value != null) Mailboxes.Add(value);
         }
     }
+    /// <summary>Taskbar pins and Start menu saved (2.3), null when not requested or not reached.</summary>
+    public ShellPinsBackupResult? ShellPins { get; set; }
     public Dictionary<IssueKind, int> IssueCounts { get; } = [];
 
     public int Count(IssueKind kind) => IssueCounts.TryGetValue(kind, out var n) ? n : 0;
-    /// <summary>Printers and mailboxes exported without problem (true when they were not requested).</summary>
-    public bool ExtrasOk => (Printers?.Ok ?? true) && Mailboxes.All(m => m.Ok);
+    /// <summary>Printers, mailboxes and pins saved without problem (true when they were not requested).</summary>
+    public bool ExtrasOk => (Printers?.Ok ?? true) && Mailboxes.All(m => m.Ok) && (ShellPins?.Ok ?? true);
 
     public int WifiExported => Wifi.Count(w => w.Exported);
     public int WifiKeysIncluded => Wifi.Count(w => w.KeyIncluded);

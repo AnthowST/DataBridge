@@ -210,6 +210,9 @@ public sealed class RestoreSummaryViewModel : RestorePageViewModel
             s.Backup.Wallpaper is null ? new SummaryLine(MarkKind.Off, "Fond d'écran", "absent de la sauvegarde")
             : s.IncludeWallpaper ? new SummaryLine(MarkKind.Ok, "Fond d'écran", Format.Size(s.Backup.Wallpaper.Size))
             : new SummaryLine(MarkKind.Off, "Fond d'écran", "non inclus"),
+            TaskbarSummary.Pins(s.Backup.TaskbarPins is null ? null : s.Backup.TaskbarPins.Pins.Where((_, i) => s.SelectedTaskbarPins.Contains(i)).Select(p => p.Name).ToList(),
+                s.Backup.TaskbarPins?.Pins.Count ?? 0, restore: true),
+            TaskbarSummary.StartMenu(s.Backup.StartMenu != null, s.IncludeStartMenu, restore: true),
         ]));
         var printers = plan.PrintersToRestore;
         groups.Add(new SummaryGroup("Imprimantes",
@@ -514,6 +517,7 @@ public sealed class RestoreProgressViewModel : RestorePageViewModel
         WindowsLines = r.Wallpaper is { } wp
             ? [new(wp.Applied || (wp.Copied && !wp.ApplyRequested) ? MarkKind.Ok : wp.Copied ? MarkKind.Warn : MarkKind.Error, wp.Applied ? "Fond d'écran appliqué" : wp.Message)]
             : [new(MarkKind.Off, "Fond d'écran non restauré")];
+        WindowsLines = [.. WindowsLines, .. TaskbarSummary.RestoreResult(r.ShellPins)];
         OutlookLines = ExtraResultLines.Outlook(r.Outlook, restore: true);
         PrinterLines = ExtraResultLines.PrintersRestore(r.Printers);
 

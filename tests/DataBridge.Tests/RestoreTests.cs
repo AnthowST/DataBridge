@@ -40,6 +40,8 @@ public class RestoreTests
             LocalAppData = local,
             Browsers = BrowserDetector.DetectAll(local, roaming),
             SkipWallpaperApply = true,
+            TaskbandKey = ShellPinsService.TestTaskbandKeyPath,
+            SkipExplorerRestart = true,
         };
     }
 

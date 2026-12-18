@@ -65,6 +65,7 @@ public sealed class CopyLogWriter
             WriteNetworkDrives(log, plan, result);
             WritePrinters(log, plan, result);
             WriteOutlookMailbox(log, plan, result);
+            WriteShellPins(log, plan, result);
             WriteSection(log, "ÉLÉMENTS IGNORÉS", "ignored", result.SkippedFileCount + result.InterruptedFileCount);
             WriteSection(log, "FICHIERS DISPONIBLES UNIQUEMENT EN LIGNE (OneDrive / cloud) — NON TÉLÉCHARGÉS, NON COPIÉS", "cloud", result.SkippedCloudOnlyCount);
             WriteSection(log, "ERREURS", "errors", result.ErrorCount);
@@ -289,6 +290,26 @@ public sealed class CopyLogWriter
         foreach (var line in result.Printers.LogLines()) log.WriteLine(line);
         log.WriteLine("Export en lecture seule, avec les droits de la session. Aucune page de test n'est imprimée.");
     }
+    private static void WriteShellPins(StreamWriter log, CopyPlan plan, CopyResult result)
+    {
+        Title(log, "BARRE DES TÂCHES ET MENU DÉMARRER");
+        if (plan.ShellPins is null)
+        {
+            log.WriteLine("Non sélectionnés.");
+            return;
+        }
+        if (result.ShellPins is not { } r)
+        {
+            log.WriteLine("Non enregistrés (sauvegarde arrêtée avant cette étape).");
+            return;
+        }
+        if (r.TaskbarFile != null)
+            log.WriteLine($"Barre des tâches : {string.Join(", ", r.SavedPins)}");
+        if (r.StartMenuFile != null)
+            log.WriteLine($"Menu Démarrer : {r.StartMenuFile}");
+        if (r.Error != null) log.WriteLine("Erreur : " + r.Error);
+    }
+
 
     private static void WriteOutlookMailbox(StreamWriter log, CopyPlan plan, CopyResult result)
     {

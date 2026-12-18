@@ -203,6 +203,16 @@ public static class BackupManifestWriter
         }
         m.OutlookMailbox = m.OutlookMailboxes.FirstOrDefault();
 
+        // 2.3: taskbar pins and Start menu.
+        if (result.ShellPins is { } shell)
+        {
+            var build = ShellPinsService.WindowsBuild();
+            if (Relative(shell.TaskbarFile) is { } taskbarRelative)
+                m.TaskbarPins = new ManifestTaskbarPins { RelativePath = taskbarRelative, Pins = shell.SavedPins.ToList(), WindowsBuild = build };
+            if (shell.StartMenuFile is { } startFile && Relative(startFile) is { } startRelative)
+                m.StartMenu = new ManifestStartMenu { RelativePath = startRelative, Bytes = new FileInfo(startFile).Length, WindowsBuild = build };
+        }
+
         if (m.PersonalFolders.Count > 0) m.Categories.Add("personalFolders");
         if (m.AdditionalItems.Count > 0) m.Categories.Add("additionalItems");
         if (m.OutlookSignatures != null) m.Categories.Add("outlookSignatures");
@@ -212,6 +222,8 @@ public static class BackupManifestWriter
         if (m.Wallpaper != null) m.Categories.Add("wallpaper");
         if (m.Printers != null) m.Categories.Add("printers");
         if (m.OutlookMailbox != null) m.Categories.Add("outlookMailbox");
+        if (m.TaskbarPins != null) m.Categories.Add("taskbarPins");
+        if (m.StartMenu != null) m.Categories.Add("startMenu");
         return m;
     }
 

@@ -126,6 +126,8 @@ public sealed class CopyEngine
                 RunWifi(wifi);
             if (!StopRequested && _plan.NetworkDrives.Count > 0)
                 RunNetworkDrives(_plan.NetworkDrives);
+            if (!StopRequested && _plan.ShellPins is { } shellPins)
+                RunShellPins(shellPins);
             if (!StopRequested && _plan.Printers is { } printers)
                 RunPrinters(printers);
             foreach (var mailbox in _plan.Mailboxes)
@@ -322,6 +324,16 @@ public sealed class CopyEngine
         _progress.Category = Categories.Network;
         _progress.Item = "Lecteurs réseau";
         _result.NetworkDrives.AddRange(drives);
+    }
+
+    /// <summary>Taskbar pins (JSON + shortcuts) and Start menu file → Windows\BarreDesTaches and Windows\MenuDemarrer. Read-only for this PC.</summary>
+    private void RunShellPins(ShellPinsJob job)
+    {
+        _progress.Category = Categories.Windows;
+        _progress.Item = "Barre des tâches et menu Démarrer";
+        var r = ShellPinsService.Backup(job.TaskbarPins, job.StartMenu, _backupRoot);
+        _result.ShellPins = r;
+        if (!r.Ok) Issue(IssueKind.Other, IssueSeverity.Error, "Barre des tâches / menu Démarrer", r.Error!);
     }
 
     /// <summary>Printers → Imprimantes\Imprimantes.prnbak (read-only export, session rights). A failure is reported, the backup goes on.</summary>

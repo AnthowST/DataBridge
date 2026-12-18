@@ -122,6 +122,9 @@ public sealed class RestoreSelection
     /// <summary>When a share asks for a password, let Windows ask for it during the restore (the password never goes through DataBridge).</summary>
     public bool AskNetworkPassword { get; set; } = true;
     public bool IncludeWallpaper { get; set; }
+    /// <summary>2.3: taskbar pins to restore (by index in the backup) and whether the Start menu is restored.</summary>
+    public HashSet<int> SelectedTaskbarPins { get; } = [];
+    public bool IncludeStartMenu { get; set; }
     public ConflictPolicy Policy { get; set; } = ConflictPolicy.ReplaceIfNewer;
     /// <summary>Outlook mailbox of the backup (null when the backup has none).</summary>
     public RestoreMailboxChoice? Mailbox { get; set; }
@@ -153,6 +156,9 @@ public sealed class RestoreSelection
         foreach (var w in backup.Wifi) s.SelectedWifi.Add(w.RelativePath);
         foreach (var d in backup.NetworkDrives) s.SelectedNetworkDrives.Add(d.Letter);
         s.IncludeWallpaper = backup.Wallpaper != null;
+        if (backup.TaskbarPins is { } pins)
+            for (var i = 0; i < pins.Pins.Count; i++) s.SelectedTaskbarPins.Add(i);
+        s.IncludeStartMenu = backup.StartMenu != null;
         // 2.3: one choice per mailbox of the backup; one of them is restored per run (the first by default).
         foreach (var mb in backup.Mailboxes) s.MailboxChoices.Add(new RestoreMailboxChoice(mb));
         s.Mailbox = s.MailboxChoices.FirstOrDefault();

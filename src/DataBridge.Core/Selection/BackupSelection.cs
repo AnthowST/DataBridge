@@ -59,6 +59,12 @@ public sealed class BackupSelection
     public List<BrowserSelection> Browsers { get; } = [];
     public WallpaperInfo? Wallpaper { get; set; }
     public bool IncludeWallpaper { get; set; } = true;
+    /// <summary>2.3: applications pinned to the taskbar, and the checked ones (by index).</summary>
+    public TaskbarPinsInfo? TaskbarPins { get; set; }
+    public HashSet<int> SelectedTaskbarPins { get; } = [];
+    /// <summary>2.3: Start menu pins of Windows 11 (one file, saved as a whole).</summary>
+    public StartMenuInfo? StartMenu { get; set; }
+    public bool IncludeStartMenu { get; set; } = true;
     public List<WifiProfileInfo> WifiProfiles { get; } = [];
     public HashSet<string> SelectedWifi { get; } = new(StringComparer.Ordinal);
     /// <summary>
@@ -307,6 +313,14 @@ public sealed class BackupSelection
         var mailboxes = OutlookMailboxes.Where(m => m.Categories != Outlook.OutlookCategories.None)
             .Select((m, i) => m with { RelativePath = Outlook.OutlookBackupJob.RelativePathFor(i) }).ToList();
 
+        // 8. Taskbar and Start menu pins (2.3): read-only for this PC.
+        var pins = TaskbarPins is { Supported: true } tp ? tp.Pins.Where(p => SelectedTaskbarPins.Contains(p.Index)).ToList() : [];
+        if (TaskbarPins is { Supported: true } all)
+            foreach (var p in all.Pins.Where(p => !SelectedTaskbarPins.Contains(p.Index)))
+                notSelected.Add($"Barre des tâches {p.Name} : non sélectionnée");
+        var startMenu = StartMenu is { Exists: true } sm && IncludeStartMenu ? sm : null;
+        if (StartMenu is { Exists: true } && !IncludeStartMenu) notSelected.Add("Menu Démarrer : non sélectionné");
+
         return new CopyPlan
         {
             Profile = Profile,
@@ -319,6 +333,7 @@ public sealed class BackupSelection
             NetworkDrives = drives,
             Printers = printerIds.Count > 0 ? new PrinterTransfer.PrinterBackupJob(PrinterInventory!, printerIds) : null,
             Mailboxes = mailboxes,
+            ShellPins = pins.Count > 0 || startMenu != null ? new ShellPinsJob(pins, startMenu) : null,
             SkipCloudOnly = SkipCloudOnly,
             NotSelected = notSelected,
             OneDriveLines = OneDriveLogLines(),

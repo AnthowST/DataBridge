@@ -42,6 +42,9 @@ public sealed class CopyJob
 public sealed record WifiJob(IReadOnlyList<WifiProfileInfo> Profiles, string DestinationRelative,
     IReadOnlyDictionary<string, string>? RecoveredXml = null);
 
+/// <summary>2.3: selected taskbar pins and the Start menu file (null = not saved). Read-only for this PC.</summary>
+public sealed record ShellPinsJob(IReadOnlyList<TaskbarPin> TaskbarPins, StartMenuInfo? StartMenu);
+
 public sealed class CopyPlan
 {
     public required ProfileInfo Profile { get; init; }
@@ -61,6 +64,8 @@ public sealed class CopyPlan
         get => Mailboxes.Count > 0 ? Mailboxes[0] : null;
         init => Mailboxes = value is null ? [] : [value];
     }
+    /// <summary>Taskbar pins and Start menu saved after the files (2.3), null when neither was chosen.</summary>
+    public ShellPinsJob? ShellPins { get; init; }
     public bool SkipCloudOnly { get; init; } = true;
     /// <summary>Lines describing what was deliberately not selected (for the log).</summary>
     public IReadOnlyList<string> NotSelected { get; init; } = [];

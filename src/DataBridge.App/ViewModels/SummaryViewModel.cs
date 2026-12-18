@@ -219,6 +219,9 @@ public sealed class SummaryViewModel : PageViewModel
             s.Wallpaper is { Exists: true } && s.IncludeWallpaper
                 ? new SummaryLine(MarkKind.Ok, "Fond d'écran", SizeOf(JobTotals(j => j.Category == Categories.Windows)))
                 : new SummaryLine(MarkKind.Off, "Fond d'écran", s.Wallpaper?.Exists == true ? "non inclus" : "non détecté"),
+            TaskbarSummary.Pins(s.TaskbarPins is { Supported: true } tp ? tp.Pins.Where(p => s.SelectedTaskbarPins.Contains(p.Index)).Select(p => p.Name).ToList() : null,
+                s.TaskbarPins?.Pins.Count ?? 0, restore: false),
+            TaskbarSummary.StartMenu(s.StartMenu?.Exists == true, s.IncludeStartMenu, restore: false),
         ]));
 
         // Printers (2.1)

@@ -130,6 +130,9 @@ public sealed record WifiRestoreItem(BackupWifiProfile Profile, bool ExistsOnThi
 
 public sealed record WallpaperRestoreItem(string SourcePath, string RelativeSourcePath, string TranscodedPath, string StoreFolder, bool Apply);
 
+/// <summary>2.3: taskbar pins (in their order) and / or Start menu file to put back, then Explorer is restarted once.</summary>
+public sealed record ShellPinsRestoreItem(string? TaskbarFolder, IReadOnlyList<Detection.TaskbarPinsFileEntry> Pins, string? StartMenuFile);
+
 /// <summary>Exactly what the engine will do. Built by <see cref="RestorePlanner"/> from the technician's selection.</summary>
 public sealed class RestorePlan
 {
@@ -145,6 +148,7 @@ public sealed class RestorePlan
     /// <summary>Main window handle, owner of Windows' credential prompt for the network drives (set by the UI at launch).</summary>
     public IntPtr OwnerWindow { get; set; }
     public WallpaperRestoreItem? Wallpaper { get; init; }
+    public ShellPinsRestoreItem? ShellPins { get; init; }
     /// <summary>Printers to restore (PrintBridge plan: only the selected, restorable printers are touched).</summary>
     public DataBridge.Printers.Restore.RestorePlan? Printers { get; init; }
     /// <summary>Outlook mailbox to restore into the chosen mailbox of this profile.</summary>
@@ -162,7 +166,7 @@ public sealed class RestorePlan
     public IReadOnlyList<DataBridge.Printers.Restore.PrinterPlan> PrintersToRestore => Printers?.ToRestore.ToList() ?? [];
     /// <summary>One UAC prompt will be shown during the restore (machine operations of the printers only).</summary>
     public bool PrintersNeedAdmin => PrintersToRestore.Count > 0 && Printers!.NeedsAdmin;
-    public bool IsEmpty => Items.Count == 0 && Wifi.Count == 0 && NetworkDrives.Count == 0 && Wallpaper is null && PrintersToRestore.Count == 0 && Outlook is null;
+    public bool IsEmpty => Items.Count == 0 && Wifi.Count == 0 && NetworkDrives.Count == 0 && Wallpaper is null && PrintersToRestore.Count == 0 && Outlook is null && ShellPins is null;
 }
 
 public enum ValidationSeverity { Blocking, Warning }
